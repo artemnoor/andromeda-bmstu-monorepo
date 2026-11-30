@@ -1,0 +1,1 @@
+import{w as t,j as o}from"./jsx-runtime-kgX2P7Zc.js";import{N as n}from"./not-found-page-CcZvonFv.js";import"./andromeda-header-BiOpsXOY.js";function i(){return[{title:"Страница не найдена — Андромеда"}]}const m=t(function(){return o.jsx(n,{})});export{m as default,i as meta};

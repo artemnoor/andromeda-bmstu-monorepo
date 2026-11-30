@@ -1,0 +1,2 @@
+site/** -text -filter -ident
+runtime/** -text -filter -ident

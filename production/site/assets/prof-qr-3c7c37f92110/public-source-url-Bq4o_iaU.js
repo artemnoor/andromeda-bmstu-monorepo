@@ -1,0 +1,1 @@
+function n(t){if(!t)return null;try{const r=new URL(t);if(r.protocol!=="https:"&&r.protocol!=="http:")return null;const o=/^\/majors\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(r.pathname);return r.origin==="https://api.www.bmstu.ru"&&!r.username&&!r.password&&!r.search&&o?`https://bmstu.ru/bachelor/majors/${o[1]}`:r.href}catch{return null}}export{n as p};
