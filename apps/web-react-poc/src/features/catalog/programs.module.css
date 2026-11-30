@@ -98,9 +98,7 @@
 .cardAction:focus-visible { outline: 3px solid var(--accent-line); outline-offset: 3px; }
 .programDetails { min-width: 0; }
 .programSummary { display: grid; justify-items: start; gap: 13px; padding: 24px 0 21px; }
-.programTitle { display: block; max-width: 650px; margin: 0; color: var(--accent); font-size: clamp(22px, 2.4vw, 30px); font-weight: 550; line-height: 1.1; letter-spacing: -.052em; text-wrap: pretty; }
-.programDescription { display: -webkit-box; overflow: hidden; margin: 0; color: var(--text-muted); font-size: 11px; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.programCard[data-expanded="true"] .programDescription { display: block; overflow: visible; }
+.programTitle { display: block; max-width: 650px; margin: 0; color: var(--accent); font-size: clamp(22px, 2.4vw, 30px); font-weight: 800; line-height: 1.1; letter-spacing: -.052em; text-wrap: pretty; }
 .programFacts { display: grid; gap: 8px; padding-top: 2px; color: var(--text-muted); font-size: 11px; line-height: 1.4; }
 .programFact { display: flex; gap: 9px; min-width: 0; align-items: baseline; }
 .factLabel { flex: 0 0 79px; color: var(--muted); font-size: 8px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
@@ -182,9 +180,70 @@
 .cardAction:hover, .retryAdmission:hover { transform: none; color: var(--text); border-color: rgb(255 255 255 / 52%); background: rgb(255 255 255 / 8%); }
 .cardAction[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
 .programCode { padding-inline: 9px; border-radius: 6px; color: var(--accent); background: transparent; border-color: var(--accent-line); font-size: 11px; }
-.programTitle { color: var(--text); font-weight: 500; line-height: 1.15; }
-.programDescription { color: var(--text-muted); font-size: 13px; }
+.programTitle { color: var(--text); font-weight: 800; line-height: 1.15; }
 .factValue { color: var(--text-muted); font-size: 12px; }
+.catalogViews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 16px;
+}
+
+.catalogView {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.catalogView:hover,
+.catalogView[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.catalogView:focus-visible,
+.groupCard:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.groupGrid {
+  padding: 0;
+  list-style: none;
+}
+
+.groupCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  gap: 8px 16px;
+  height: 100%;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  color: var(--text);
+  background: var(--surface);
+  text-decoration: none;
+}
+
+.groupCard:hover { border-color: var(--accent-line); background: var(--surface-raised); }
+.groupCard strong { grid-column: 1; font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
+.groupCode, .groupCount { grid-column: 1; color: var(--text-muted); font-size: 13px; }
+.groupCode { color: var(--accent); font-variant-numeric: tabular-nums; }
+.groupArrow { grid-column: 2; grid-row: 1 / span 3; align-self: center; color: var(--accent); }
+.groupHeading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.groupHeading h3 { margin: 0; font-size: 20px; font-weight: 550; scroll-margin-top: 130px; }
 .detailsButton { min-height: 40px; }
 .admissionSection h3 { color: var(--text); font-size: 15px; }
 .admissionMetric { background: var(--surface-raised); }
@@ -236,7 +295,7 @@
   .footnote span:last-child { white-space: normal; }
   .eyebrow { font-size: 11px; }
   .statLabel, .secondaryStats span, .microLabel, .resultCount, .toolbarLabel { font-size: 12px; }
-  .programDescription, .programFacts, .detailsButton, .admissionNote, .admissionMuted,
+  .programFacts, .detailsButton, .admissionNote, .admissionMuted,
   .admissionMetric span, .admissionList li, .admissionList span, .sourceLink,
   .campusTag, .programLink, .footnote, .releaseNote { font-size: 12px; line-height: 1.5; }
   .factLabel { flex-basis: 88px; font-size: 11px; }

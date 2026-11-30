@@ -3,6 +3,7 @@ import type { ApiSchemas } from "@/shared/api/client";
 import { publicSourceUrl } from "@/shared/links/public-source-url";
 import type { CatalogProgram } from "./model";
 import { ProgramIdentity, programIdentityText } from "./program-identity";
+import { DepartmentCode } from "@/shared/ui/department-badge";
 import { subjectLabel, type AdmissionSummary } from "./admission-model";
 import { ENROLLMENT_ROWS, SCORE_ROWS, enrollmentCell, scoreCell } from "./admission-table-model";
 import styles from "./admission-facts.module.css";
@@ -58,7 +59,6 @@ export function AdmissionEnrollmentTable({ columns, year }: { columns: readonly 
         </tr>)}</tbody>
       </table>
     </div>
-    <p className={styles.note}>Зачислено на всё направление подготовки, включая все его профили, по опубликованным приказам. Квоты входят в бюджетный итог и показаны отдельно как его часть.</p>
   </section>;
 }
 
@@ -67,10 +67,10 @@ export function RelatedAdmissionPlaces({ summary }: { summary: AdmissionSummary 
   if (!summary?.relatedSeatFacts.length) return null;
   return <aside className={styles.relatedPlaces} aria-label="Связанные строки плана приёма">
     <h4>Что найдено в плане приёма</h4>
-    <p>Для этой кафедры и направления есть строки с другим названием программы. Связь с выбранным профилем не подтверждена; эти места показаны отдельно.</p>
+    <p>Для этой кафедры и направления есть строки с другим названием программы. Связь с выбранным профилем и наличие набора на него не подтверждены; уточните в приёмной комиссии.</p>
     <Source href="https://bmstu.ru/documents" label="Сверить актуальный план МГТУ" />
     <ul>{summary.relatedSeatFacts.map(fact => <li key={fact.key}>
-      <span>{[fact.departmentCode, fact.sourceProgramName].filter(Boolean).join(" · ")}</span>
+      <span>{fact.departmentCode ? <DepartmentCode code={fact.departmentCode} /> : null}{fact.departmentCode && fact.sourceProgramName ? " · " : null}{fact.sourceProgramName}</span>
       <strong>{fact.fundingType === "budget" ? "Бюджет" : "Платное"} · {fact.value}</strong>
       {fact.note ? <p>{fact.note}</p> : null}
       {fact.sourceUrl ? <Source href={fact.sourceUrl} /> : null}
@@ -112,7 +112,7 @@ export function ProgramEducationTable({ columns, showDescription = true }: { col
       <table className={styles.table}>
         <thead><tr><th scope="col">Программа</th>{columns.map((column) => <th scope="col" key={column.key}><ColumnIdentity column={column} /></th>)}</tr></thead>
         <tbody>
-          {showDescription ? <tr><th scope="row">Описание</th>{columns.map((column) => <td key={column.key} data-program-label={column.label} data-program-details={columnDetails(column)}><ProgramDescription text={column.program.description?.trim() || "Описание не опубликовано"} /></td>)}</tr> : null}
+          {showDescription ? <tr><th scope="row">Описание</th>{columns.map((column) => <td key={column.key} data-program-label={column.label} data-program-details={columnDetails(column)}><ProgramDescription text={column.program.description?.trim() || column.program.descriptionNotice || "Описание университета пока не опубликовано"} /></td>)}</tr> : null}
           <tr><th scope="row">Стоимость обучения</th>{columns.map((column) => <td key={column.key} data-program-label={column.label} data-program-details={columnDetails(column)}><div className={styles.result}>
             {column.summary?.tuitionFacts?.length ? column.summary.tuitionFacts.map((fact, index) => <div className={styles.result} key={`${fact.note}:${index}`}>
               <strong>{fact.value}</strong><span>{fact.note}</span>{fact.sourceUrl ? <Source href={fact.sourceUrl} /> : null}
@@ -175,7 +175,6 @@ export function AdmissionScoreTable({ columns, year }: { columns: readonly Admis
         </tr>)}</tbody>
       </table>
     </div>
-    <p className={styles.note}>Числовые баллы сначала берём из официальной карточки направления МГТУ. Если там числа нет, используем минимум по общему конкурсу из проверенного основного приказа. Если числа нет ни в карточке, ни в приказе, показываем «Не опубликован». БВИ — без вступительных испытаний; такая отметка подтверждается отдельно приказом о зачислении вне квот. Прочерк сам по себе не подтверждает БВИ. Баллы по отдельным квотам в карточке не опубликованы.</p>
   </section>;
 }
 

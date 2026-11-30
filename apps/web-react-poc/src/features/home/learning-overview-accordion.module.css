@@ -108,12 +108,12 @@
   align-items: center;
   justify-content: center;
   margin: 0 0 24px;
-  color: #775aff;
+  color: var(--home-hero-highlight);
   transition: color 180ms cubic-bezier(.2, .7, .2, 1);
 }
 
 .detailSection:hover .detailIcon {
-  color: #b8b1ff;
+  color: color-mix(in srgb, var(--home-hero-highlight) 75%, white);
 }
 
 .topicActions {
@@ -134,17 +134,17 @@
 
 .topicActions .actionButton {
   display: inline-flex;
-  min-width: 228px;
-  min-height: 56px;
+  min-width: min(100%, 342px);
+  min-height: 84px;
   align-items: center;
   justify-content: center;
-  gap: 18px;
-  padding: 9px 10px 9px 18px;
+  gap: 20px;
+  padding: 13px 15px 13px 26px;
   border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 14px;
   color: #fff;
   background: rgb(255 255 255 / 3%);
-  font-size: 15px;
+  font-size: 22px;
   font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
@@ -174,9 +174,9 @@
 
 .actionIcon {
   display: inline-flex;
-  flex: 0 0 34px;
-  width: 34px;
-  height: 34px;
+  flex: 0 0 51px;
+  width: 51px;
+  height: 51px;
   align-items: center;
   justify-content: center;
   border: 1px solid rgb(255 255 255 / 16%);
@@ -219,7 +219,7 @@
   .detailIcon { width: 36px; height: 36px; margin-bottom: 18px; }
   .detailTitle { margin-bottom: 10px; }
   .topicActions { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 28px; }
-  .topicActions .actionButton { width: 100%; min-width: 0; justify-content: space-between; padding: 9px 10px 9px 16px; }
+  .topicActions .actionButton { width: 100%; min-width: 0; justify-content: space-between; padding: 12px 14px 12px 18px; font-size: clamp(17px, 5.2vw, 22px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

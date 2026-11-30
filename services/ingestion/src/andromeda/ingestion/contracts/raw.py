@@ -105,6 +105,10 @@ class RawCurriculumRow(ContractModel):
     source_url: HttpUrl
     locator: SourceLocator
     source_program_code: str | None = Field(default=None, min_length=1, max_length=256)
+    # Parser-owned workload classification.  The default keeps historical
+    # captures (written before the field existed) readable and neutral.
+    workload_scope: Literal["core", "optional", "non_credit", "unknown"] = "unknown"
+    is_choice_group: bool = False
 
 
 class RawAdmissionExamRequirement(ContractModel):

@@ -25,7 +25,6 @@ export function TrajectoryFinale() {
           <circle cx="100" cy="297" r="8" fill="#8dedf9" />
           <circle cx="792" cy="154" r="6" fill="#d9b8fe" />
           <circle cx="448" cy="49" r="4" fill="white" />
-          <circle cx="460" cy="195" r="68" stroke="white" strokeOpacity=".12" />
         </svg>
       </div>
       <img className={styles.mark} src="/assets/andromeda-symbol.webp" width="144" height="96" alt="" loading="lazy" />

@@ -1,1 +1,0 @@
-"""Safe structured logging helpers."""

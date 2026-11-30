@@ -114,7 +114,6 @@ export function HomePage() {
           <section className={`${styles.contentSection} ${styles.storySection} ${styles.learningOverviewSection}`} id="career-guidance">
             <header className={`${styles.sectionHeading} ${styles.learningOverviewHeading}`}>
               <h2 className={styles.learningOverviewTitle}>Индивидуальный подход</h2>
-              <p className={styles.learningOverviewDescription}>Ещё ищешь своё направление или уже выбрал? Выбери подходящий путь: профтест и рекомендации либо сравнение программ.</p>
             </header>
             <LearningOverviewAccordion />
             <Link viewTransition className={styles.sectionAction} to="/programs">Открыть каталог программ</Link>

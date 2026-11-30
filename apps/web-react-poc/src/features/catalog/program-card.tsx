@@ -6,13 +6,14 @@ import { comparisonSelection, useIsCompared } from "@/shared/browser-state/hooks
 import { getComparisonSnapshot, MAX_COMPARE_PROGRAMS } from "@/shared/browser-state/storage";
 import { publicSourceUrl } from "@/shared/links/public-source-url";
 import { ComparisonMorph } from "@/shared/ui/comparison-morph";
+import { DepartmentList } from "@/shared/ui/department-badge";
 import styles from "./programs.module.css";
 
 function safeLinks(program: CatalogProgram): readonly { href: string; label: string }[] {
   const studyPlan = program.study_plan_url ? safeUrl(program.study_plan_url) : null;
   const source = publicSourceUrl(program.sourceUrl);
   return [
-    ...(studyPlan ? [{ href: studyPlan, label: "Учебный план" }] : []),
+    ...(studyPlan ? [{ href: studyPlan, label: "Источник учебного плана" }] : []),
     ...(source && source !== studyPlan ? [{ href: source, label: "Источник" }] : []),
   ];
 }
@@ -66,11 +67,10 @@ export const ProgramCard = memo(function ProgramCard({ program, onSelectionLimit
       <div className={styles.programDetails}>
         <div className={styles.programSummary}>
           <h2 className={styles.programTitle}>{program.name || "Название не указано"}</h2>
-          {program.description ? <p className={styles.programDescription}>{program.description}</p> : null}
           {direction || department ? (
             <span className={styles.programFacts}>
               {direction ? <span className={styles.programFact}><span className={styles.factLabel}>Направление</span><span className={styles.factValue}>{direction}</span></span> : null}
-              {department ? <span className={styles.programFact}><span className={styles.factLabel}>Кафедра</span><span className={styles.factValue}>{department}</span></span> : null}
+              {department ? <span className={styles.programFact}><span className={styles.factLabel}>Кафедра</span><span className={styles.factValue}><DepartmentList departments={program.departments} fallback={department} /></span></span> : null}
             </span>
           ) : null}
           <Link

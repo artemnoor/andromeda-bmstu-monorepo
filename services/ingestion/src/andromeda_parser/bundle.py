@@ -37,6 +37,13 @@ DECISION_HEADERS = (
     "reviewed_at",
     "target_external_key",
 )
+_WORKLOAD_SCOPES = frozenset({"core", "optional", "non_credit", "unknown"})
+
+
+def _workload_scope(value: Any) -> str:
+    """Keep a parser-declared scope, defaulting historical captures to unknown."""
+
+    return value if isinstance(value, str) and value in _WORKLOAD_SCOPES else "unknown"
 
 
 class IngestionApplicationPort(Protocol):
@@ -697,7 +704,11 @@ def _build_typed_candidates(
                 "chair": item.get("chair_code"),
                 "course_block": item.get("course_block"),
                 "source_part": item.get("source_part"),
-                "source_row": {"identity": stable_identity},
+                "source_row": {
+                    "identity": stable_identity,
+                    "workload_scope": _workload_scope(item.get("workload_scope")),
+                    "is_choice_group": item.get("is_choice_group") is True,
+                },
                 "source_document_url": curriculum.get("source_url"),
                 "study_plan_url": curriculum.get("source_url"),
                 "observed_at": curriculum.get("captured_at"),

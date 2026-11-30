@@ -22,6 +22,7 @@ EXPECTED_PARENTS = {
     "b62d4e91a8c3": "7c2a16df09b4",
     "c7e2b4a91d63": "b62d4e91a8c3",
     "a419d3e81b7c": "c7e2b4a91d63",
+    "d1f4c7a92b60": "a419d3e81b7c",
 }
 
 
@@ -30,7 +31,7 @@ def test_migrations_are_discoverable_from_the_source_checkout() -> None:
     script = ScriptDirectory.from_config(config)
 
     assert Path(config.get_main_option("script_location"), "env.py").is_file()
-    assert script.get_heads() == ["a419d3e81b7c"]
+    assert script.get_heads() == ["d1f4c7a92b60"]
     revisions = {revision.revision: revision.down_revision for revision in script.walk_revisions()}
     assert revisions == EXPECTED_PARENTS
 

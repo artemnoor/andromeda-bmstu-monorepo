@@ -5,6 +5,7 @@ import {
   filterPrograms,
   getCatalogOptions,
   normalizeCatalogProgram,
+  resolveStudyDuration,
   safeExternalUrl,
   type CatalogProgram,
 } from "@/features/catalog/model";
@@ -49,6 +50,25 @@ function normalize(program = makeProgram()): CatalogProgram {
 }
 
 describe("catalog model", () => {
+  it("keeps the plan duration distinct from a direction-wide range and explicit offers", () => {
+    expect(resolveStudyDuration([], "4 года.", "4 года или 6 лет")).toEqual({ value: "4 года.", note: "По учебному плану" });
+    expect(resolveStudyDuration(["6 лет"], "4 года.", "4 года или 6 лет")).toEqual({ value: "6 лет", note: "По приёмному плану; учебный план: 4 года." });
+    expect(resolveStudyDuration([], null, "4 года или 6 лет")).toEqual({ value: "4 года или 6 лет", note: "По направлению; срок для этой программы не подтверждён" });
+    expect(resolveStudyDuration([], null, null)).toEqual({ value: "Не указан", note: null });
+  });
+  it("withholds the misattributed master's description for the exact FN2 program", () => {
+    const key = "program:bmstu:01.03.04:ФН2:01.03.04-05:source:2-1";
+    const source = makeProgram({ external_key: key, code: "01.03.04-05", description: "Описание магистерской программы" });
+    const result = normalize(source);
+    expect(result.description).toBeNull();
+    expect(result.descriptionNotice).toMatch(/уточняется/);
+    expect(source.description).toBe("Описание магистерской программы");
+    expect(normalize(makeProgram({ external_key: key, code: "01.03.04-05", description: "Проверенное описание программы" })).description).toBe("Проверенное описание программы");
+    expect(normalize(makeProgram({ external_key: "another-program", code: "01.03.04-05", description: "Другое описание" })).description).toBe("Другое описание");
+    const vague = normalize(makeProgram({ external_key: "program:bmstu:09.03.01:ИУ5:09.03.01-02:source:1-1", description: "подготовка технических специалистов нижнего уровня" }));
+    expect(vague.description).toBeNull();
+    expect(vague.descriptionNotice).toMatch(/учебном плане/);
+  });
   it("joins directions and only verified departments by exact external key", () => {
     const result = normalize(makeProgram({
       department_relations: [

@@ -56,6 +56,9 @@ def _dedupe_records(records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
             record.get("url"),
             record.get("document_url"),
             record.get("row_no"),
+            record.get("source_page"),
+            record.get("course_block"),
+            record.get("source_part"),
             record.get("program_code"),
             record.get("direction_code"),
             record.get("discipline"),
@@ -146,13 +149,25 @@ def _plan_header(lines: list[str]) -> dict[str, Any]:
     # can be on the continuation line, before the next labelled header field.
     # Never search the whole document: another table/profile is not evidence.
     header_lines = lines[:35]
-    profile_index = next((index for index, line in enumerate(header_lines) if re.search(r"\bПрофиль\b", line)), None)
+    # Some plan revisions label the profile line "Направленность" instead of
+    # "Профиль". Both are the same exact source field: a labelled line whose
+    # value is followed by its printed code in parentheses. Accept only the
+    # labelled field form; a discipline title that merely contains one of the
+    # words must not supply a plan code.
+    profile_index = next(
+        (
+            index
+            for index, line in enumerate(header_lines)
+            if re.match(r"^\s*(?:Профиль|Направленность)(?:\s+подготовки)?\s*[—–](?:\s|$)", line)
+        ),
+        None,
+    )
     direction_line = next((line for line in lines[:35] if "Направление подготовки" in line), "")
     profile_line = ""
     if profile_index is not None:
         profile_parts = [header_lines[profile_index]]
         for continuation in header_lines[profile_index + 1:]:
-            if re.search(r"Квалификация|Срок обучения|Форма обучения|Факультет|Кафедра|ПЛАН УЧЕБНОГО|Направление подготовки|Профиль", continuation):
+            if re.search(r"Квалификация|Срок обучения|Форма обучения|Факультет|Кафедра|ПЛАН УЧЕБНОГО|Направление подготовки|Профиль|Направленность", continuation):
                 break
             if continuation.strip():
                 profile_parts.append(continuation.strip())
@@ -519,6 +534,12 @@ def _study_plan_records(
             if not name or name.casefold() in {"дисциплины (модули)", "дисциплины по выбору"}:
                 continue
 
+            geometry_row = geometry.match(line_pages[line_index], row_no, name)
+            if geometry_row is not None and len(geometry_row.total_values) == 7:
+                # The text-column heuristic becomes unreliable on later pages of
+                # multi-page templates. The seven printed tokens left of the
+                # first semester cell are the exact total-workload block.
+                total_values = list(geometry_row.total_values)
             total = {
                 "total_credits": total_values[0],
                 "total_hours": total_values[1],
@@ -528,7 +549,6 @@ def _study_plan_records(
                 "total_labs": total_values[5],
                 "total_self_study": total_values[6],
             }
-            geometry_row = geometry.match(line_pages[line_index], row_no, name)
             workload_scope = scope_by_line[line_index]
             if workload_scope == "core" and total_values[0] is None and "физическ" in name.casefold() and "культур" in name.casefold():
                 workload_scope = "non_credit"

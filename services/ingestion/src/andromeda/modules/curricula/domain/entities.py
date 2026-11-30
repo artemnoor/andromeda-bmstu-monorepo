@@ -48,6 +48,8 @@ class CurriculumItem(ContractModel):
     is_elective: bool | None = None
     course_block: str | None = Field(default=None, min_length=1, max_length=128)
     practice_type: str | None = Field(default=None, min_length=1, max_length=128)
+    workload_scope: Literal["core", "optional", "non_credit", "unknown"] = "unknown"
+    is_choice_group: bool = False
     provenance: tuple[SourceAttribution, ...] = Field(default=(), max_length=20)
 
     @model_validator(mode="after")

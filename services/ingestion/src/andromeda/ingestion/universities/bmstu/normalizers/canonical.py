@@ -116,6 +116,8 @@ def normalize_bundle(raw: RawTracerBundle) -> CanonicalSnapshot:
             chair_code=row.chair,
             course_block=row.course_block,
             source_part=row.source_part,
+            workload_scope=row.workload_scope,
+            is_choice_group=row.is_choice_group,
             provenance=_row_provenance(raw, row),
         )
         _append_curriculum_item(items_by_program[program.code], item)

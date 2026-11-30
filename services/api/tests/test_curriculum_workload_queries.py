@@ -1,4 +1,5 @@
 from uuid import uuid4
+
 from andromeda_api.application.queries import AcademicDataQueries
 
 
@@ -12,13 +13,13 @@ class Repository:
 
 
 def test_semester_metrics_do_not_fall_back_to_whole_course():
-    row=dict(id=uuid4(),external_key='item:fixture',study_plan_id=uuid4(),ordinal=1,
-             discipline_name='Программа по веб-разработке',semester=3,credits=10,
-             hours=360,total_hours=1512,lecture_hours=None,total_lecture_hours=100,
-             practice_hours=None,total_practice_hours=200,lab_hours=None,total_lab_hours=300,
-             self_study_hours=200,total_self_study_hours=912,assessment_type=None,
-             department_name=None,faculty_name=None,chair_name=None,
-             source_row={'workload_scope':'optional','source_page':3})
+    row={'id': uuid4(),'external_key': 'item:fixture','study_plan_id': uuid4(),'ordinal': 1,
+             'discipline_name': 'Программа по веб-разработке','semester': 3,'credits': 10,
+             'hours': 360,'total_hours': 1512,'lecture_hours': None,'total_lecture_hours': 100,
+             'practice_hours': None,'total_practice_hours': 200,'lab_hours': None,'total_lab_hours': 300,
+             'self_study_hours': 200,'total_self_study_hours': 912,'assessment_type': None,
+             'department_name': None,'faculty_name': None,'chair_name': None,
+             'source_row': {'workload_scope':'optional','source_page':3}}
     result=AcademicDataQueries(Repository())._curriculum_item(row)
     assert result.hours==360 and result.total_hours==1512
     assert result.lecture_hours is None and result.self_study_hours==200

@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { loadCatalog } from "@/shared/api/client";
 import { buildCatalogSearchIndex, filterPrograms, normalizeCatalogProgram, type CatalogProgram } from "@/features/catalog/model";
-import { programDepartment } from "@/features/catalog/program-identity";
+import { DepartmentList } from "@/shared/ui/department-badge";
 import { MAX_COMPARE_PROGRAMS, type StorageStatus } from "@/shared/browser-state/storage";
 import { showComparisonLimitNotice } from "@/shared/ui/comparison-limit-notice";
 import { trackEvent } from "@/shared/analytics/analytics";
@@ -72,12 +72,11 @@ export function ProgramPicker({ selectedKeys, onSelectionChange }: {
     setMessage(status === "unavailable" ? "Не удалось сохранить выбор в браузере. Сохраните ссылку на сравнение." : `Добавлена программа «${program.name}».`);
   }
 
-  return <section ref={container} className={styles.picker} aria-labelledby="compare-add-title">
-    <div className={styles.heading}><label id="compare-add-title" htmlFor="compare-program-search">Добавить программу</label><span>{selectedKeys.length} / {MAX_COMPARE_PROGRAMS}</span></div>
+  return <section ref={container} className={styles.picker} aria-label="Поиск программы для сравнения">
     <div className={catalogStyles.searchArea}>
     <div className={catalogStyles.searchBox}>
       <svg className={catalogStyles.searchIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" strokeWidth="1.6" /><path d="m15.5 15.5 4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-      <div className={catalogStyles.inputWrap}><input id="compare-program-search" type="search" placeholder="Название, код или кафедра" autoComplete="off" value={query} ref={input} aria-describedby="compare-search-hint" aria-controls={open ? "compare-search-results" : undefined} onFocus={() => setOpen(true)} onChange={(event) => { setQuery(event.target.value); setOpen(true); setMessage(""); }} onKeyDown={(event) => {
+      <div className={catalogStyles.inputWrap}><input id="compare-program-search" type="search" placeholder="Название, код или кафедра" autoComplete="off" value={query} ref={input} aria-label="Поиск программы для сравнения" aria-controls={open ? "compare-search-results" : undefined} onFocus={() => setOpen(true)} onChange={(event) => { setQuery(event.target.value); setOpen(true); setMessage(""); }} onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return;
         if (event.key === "Escape") { event.preventDefault(); setOpen(false); }
         if (event.key === "ArrowDown") { event.preventDefault(); setOpen(true); results.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus(); }
@@ -100,14 +99,13 @@ export function ProgramPicker({ selectedKeys, onSelectionChange }: {
           else buttons[Math.min(next, buttons.length - 1)]?.focus();
         }}>
           {suggestions.map((program) => <li key={program.external_key}><button type="button" disabled={isSelected(program)} className={styles.result} aria-label={isSelected(program) ? `${program.name} — уже в сравнении` : `Добавить: ${program.name}, ${program.code}`} onClick={() => addProgram(program)}>
-            <span className={styles.identity}><span className={styles.code}>{program.code} <span>{program.directionCode}</span></span><strong>{program.name}</strong><small>{programDepartment(program)}</small></span><span className={styles.action}>{isSelected(program) ? <><Check size={17} aria-hidden="true" /><span>В сравнении</span></> : <><Plus size={18} aria-hidden="true" /><span>Добавить</span></>}</span>
+            <span className={styles.identity}><span className={styles.code}>{program.code} <span>{program.directionCode}</span></span><strong>{program.name}</strong><small><DepartmentList departments={program.departments} /></small></span><span className={styles.action}>{isSelected(program) ? <><Check size={17} aria-hidden="true" /><span>В сравнении</span></> : <><Plus size={18} aria-hidden="true" /><span>Добавить</span></>}</span>
           </button></li>)}
         </ul>
         {!matches.length ? <p className={styles.status}>Ничего не найдено. Попробуйте другое название, код или кафедру.</p> : null}
       </> : null}
     </div> : null}
     </div>
-    <p className={styles.hint} id="compare-search-hint">Найдите программу и добавьте её в сравнение — до трёх одновременно.</p>
     <p className={styles.feedback} role="status" aria-live="polite">{message}</p>
   </section>;
 }

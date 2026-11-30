@@ -1,4 +1,4 @@
-"""FastAPI composition root for the read-only v1 API."""
+"""FastAPI composition root for the academic data and shareable-result API."""
 
 from __future__ import annotations
 
@@ -23,6 +23,12 @@ from andromeda_api.profiling import (
     profiling_enabled,
     server_timing_header,
 )
+from andromeda_api.routers.prof_test_results import (
+    RESULT_PRIVATE_HEADERS,
+)
+from andromeda_api.routers.prof_test_results import (
+    router as prof_test_results_router,
+)
 from andromeda_api.routers.v1 import router as v1_router
 
 REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
@@ -44,7 +50,8 @@ def create_app(*, settings: Any | None = None, engine: Any | None = None) -> Fas
         version="1.0.0",
         description=(
             "All academic reads are scoped to one PostgreSQL active release per request. "
-            "This API has no proposal, review, or publication write endpoints."
+            "This API has no proposal, review, or publication write endpoints. "
+            "The opt-in career-test result endpoints store only opaque-token snapshots."
         ),
         openapi_url="/openapi.json",
         docs_url="/docs",
@@ -55,6 +62,7 @@ def create_app(*, settings: Any | None = None, engine: Any | None = None) -> Fas
     app.state.engine = engine
     app.state.owns_engine = False
     app.include_router(v1_router)
+    app.include_router(prof_test_results_router)
 
     @app.middleware("http")
     async def request_id_header(request: Request, call_next):
@@ -71,6 +79,14 @@ def create_app(*, settings: Any | None = None, engine: Any | None = None) -> Fas
             response.headers["Server-Timing"] = server_timing_header(
                 profile, perf_counter_ns() - started_at
             )
+        return response
+
+    @app.middleware("http")
+    async def private_result_headers(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/api/v1/prof-test/"):
+            for name, value in RESULT_PRIVATE_HEADERS.items():
+                response.headers[name] = value
         return response
 
     @app.exception_handler(ApiReadError)

@@ -7,10 +7,19 @@ import type { AdmissionSummary } from "@/features/catalog/admission-model";
 import { AdmissionDetails } from "@/features/catalog/admission-details";
 import { ProgramCard } from "@/features/catalog/program-card";
 import { AdmissionPlacesTable } from "@/features/catalog/admission-facts";
+import { programPath } from "@/features/catalog/program-path";
+import { AcademicReleaseMismatchError } from "@/shared/api/client";
 
 const mocks = vi.hoisted(() => ({ load: vi.fn(), summary: vi.fn() }));
 vi.mock("@/features/catalog/admission-api", () => ({ getProgramAdmission: mocks.load }));
 vi.mock("@/features/catalog/admission-model", () => ({ buildAdmissionSummary: mocks.summary }));
+
+const routeMocks = vi.hoisted(() => ({ loadCatalog: vi.fn(), loadProgramComparison: vi.fn() }));
+vi.mock("@/shared/api/client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/api/client")>();
+  return { ...actual, loadCatalog: routeMocks.loadCatalog };
+});
+vi.mock("@/features/comparison/api", () => ({ loadProgramComparison: routeMocks.loadProgramComparison }));
 
 const program: CatalogProgram = {
   code: "01.03.02-01", external_key: "program:one", name: "Программа",
@@ -37,6 +46,8 @@ describe("catalog admission reliability", () => {
     localStorage.clear();
     mocks.load.mockReset();
     mocks.summary.mockReset().mockReturnValue(summary);
+    routeMocks.loadCatalog.mockReset();
+    routeMocks.loadProgramComparison.mockReset();
   });
   afterEach(cleanup);
 
@@ -98,7 +109,65 @@ describe("catalog admission reliability", () => {
     expect(within(table).queryByText("37 мест")).not.toBeInTheDocument();
     const related = screen.getByRole("complementary", { name: "Связанные строки плана приёма" });
     expect(within(related).getByText(/37 мест/)).toBeVisible();
-    expect(within(related).getByText(/Связь с выбранным профилем не подтверждена/)).toBeVisible();
+    expect(within(related).getByText(/Связь с выбранным профилем и наличие набора на него не подтверждены/)).toBeVisible();
     expect(within(related).getByRole("link", { name: "Источник ↗" })).toHaveAttribute("href", "https://bmstu.example/source");
+  });
+
+  describe("program detail hydration", () => {
+    const detailProgram = { external_key: "program:hydration", code: "01.03.02", direction_key: "direction:hydration" };
+    const detailPath = programPath(detailProgram);
+    const detailSlug = detailPath.slice("/programs/".length);
+    const detailSignal = new AbortController().signal;
+    const detailRequest = { signal: detailSignal } as Request;
+
+    it("re-reads the route data on initial hydration with the request signal", async () => {
+      const route = await import("~/routes/program-detail");
+      expect(route.clientLoader.hydrate).toBe(true);
+      routeMocks.loadCatalog.mockResolvedValue({
+        release: { release_key: "release:hydration" },
+        programs: { items: [detailProgram] },
+        directions: { items: [{ external_key: "direction:hydration", duration_label: "4 года", degree_label: "бакалавриат" }] },
+        departments: { items: [] },
+      } as never);
+      routeMocks.loadProgramComparison.mockResolvedValue({
+        programs: [{ external_key: detailProgram.external_key, direction_key: detailProgram.direction_key }],
+        admission: new Map([[detailProgram.external_key, { year: 2026 }]]),
+        curriculum: { programs: [{ externalKey: detailProgram.external_key }] },
+      } as never);
+
+      const data = await route.clientLoader({ request: detailRequest, params: { slug: detailSlug } } as never);
+
+      expect(data).toEqual({
+        program: expect.objectContaining({ external_key: detailProgram.external_key }),
+        duration: "4 года",
+        degree: "бакалавриат",
+        summary: { year: 2026 },
+        curriculum: { externalKey: detailProgram.external_key },
+      });
+      expect(routeMocks.loadProgramComparison).toHaveBeenCalledWith([detailProgram.external_key], detailRequest.signal);
+    });
+
+    it("keeps missing-program and release mismatch reads visible to the route error boundary", async () => {
+      const route = await import("~/routes/program-detail");
+      routeMocks.loadCatalog.mockResolvedValue({
+        release: { release_key: "release:hydration" },
+        programs: { items: [] },
+        directions: { items: [] },
+        departments: { items: [] },
+      } as never);
+      await expect(route.clientLoader({ request: detailRequest, params: { slug: "missing" } } as never))
+        .rejects.toMatchObject({ status: 404 });
+
+      routeMocks.loadCatalog.mockResolvedValue({
+        release: { release_key: "release:hydration" },
+        programs: { items: [detailProgram] },
+        directions: { items: [] },
+        departments: { items: [] },
+      } as never);
+      const mismatch = new AcademicReleaseMismatchError("release:hydration", "release:other");
+      routeMocks.loadProgramComparison.mockRejectedValue(mismatch);
+      await expect(route.clientLoader({ request: detailRequest, params: { slug: detailSlug } } as never))
+        .rejects.toBe(mismatch);
+    });
   });
 });

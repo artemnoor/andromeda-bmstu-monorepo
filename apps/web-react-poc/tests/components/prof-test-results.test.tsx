@@ -6,6 +6,7 @@ import type { CatalogProgram } from "@/features/catalog/model";
 import type { ProfTestData } from "@/features/prof-test/api";
 import type { RankedCareerProfile } from "@/features/prof-test/model";
 import { ProgramResults } from "@/features/prof-test/program-results";
+import { PreferencesView } from "@/features/prof-test/preferences-view";
 import { categoryPresentation, matchesProgramSearch } from "@/features/prof-test/presentation";
 
 afterEach(cleanup);
@@ -67,5 +68,32 @@ describe("complete career-test results", () => {
     expect(categoryPresentation({ code: "03", name: "Информатика, программирование и Computer Science", definition: "", ordinal: 3 }).title).toBe("Программировать");
     expect(categoryPresentation({ code: "03", name: "Другой классификатор", definition: "Его определение", ordinal: 3 })).toEqual({ title: "Другой классификатор", detail: "Его определение" });
     expect(matchesProgramSearch({ ...program(1), name: "Расчётные методы" }, "расчетные иу9")).toBe(true);
+  });
+
+  it("shows answers and the searchable full program list in the preferences view", () => {
+    const onBack = vi.fn();
+    render(<MemoryRouter><PreferencesView
+      data={data}
+      flow={{
+        phase: "results",
+        answers: { interests: ["03"], activity: "practice_hours", avoid: ["04"], comparisons: [] },
+        currentPair: null,
+        draftComparison: null,
+        history: [],
+      }}
+      ranked={ranked}
+      hasSignal
+      categories={new Map([["03", { code: "03", name: "Информатика", definition: "Алгоритмы", ordinal: 3 }], ["04", { code: "04", name: "Физика", definition: "Модели", ordinal: 4 }]])}
+      comparisonKeys={[]}
+      onToggleComparison={vi.fn()}
+      onBack={onBack}
+    /></MemoryRouter>);
+    expect(screen.getByRole("heading", { level: 2, name: "Твои предпочтения" })).toBeVisible();
+    expect(screen.getByText("Физика")).toBeVisible();
+    expect(screen.getByText("Решать задачи")).toBeVisible();
+    expect(screen.getByRole("searchbox", { name: "Найти программу в результатах" })).toBeVisible();
+    expect(screen.getByRole("list", { name: "Все программы с учебными планами" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /Назад к рекомендациям/ }));
+    expect(onBack).toHaveBeenCalledOnce();
   });
 });

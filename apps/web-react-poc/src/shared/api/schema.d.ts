@@ -262,6 +262,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/prof-test/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save Prof Test Result */
+        post: operations["save_prof_test_result_api_v1_prof_test_results_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prof-test/results/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Prof Test Result */
+        post: operations["resolve_prof_test_result_api_v1_prof_test_results_resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/programs": {
         parameters: {
             query?: never;
@@ -1122,6 +1156,125 @@ export interface components {
             /** Valid To */
             valid_to?: string | null;
         };
+        /** ProfTestActivityPreference */
+        ProfTestActivityPreference: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+        };
+        /** ProfTestAnswerPair */
+        ProfTestAnswerPair: {
+            /** Left */
+            left: string;
+            /** Right */
+            right: string;
+            /** Value */
+            value: number;
+        };
+        /** ProfTestDepartment */
+        ProfTestDepartment: {
+            /** Code */
+            code?: string | null;
+            /** Name */
+            name?: string | null;
+        };
+        /**
+         * ProfTestOtherProgram
+         * @description Compact remaining ranked entry; no duplicated card payload.
+         */
+        ProfTestOtherProgram: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Programkey */
+            programKey: string;
+            /** Score */
+            score: number;
+        };
+        /** ProfTestPreferenceItem */
+        ProfTestPreferenceItem: {
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+        };
+        /** ProfTestPreferences */
+        ProfTestPreferences: {
+            activity: components["schemas"]["ProfTestActivityPreference"] | null;
+            /** Avoid */
+            avoid: components["schemas"]["ProfTestPreferenceItem"][];
+            /** Interests */
+            interests: components["schemas"]["ProfTestPreferenceItem"][];
+        };
+        /** ProfTestReason */
+        ProfTestReason: {
+            /** Code */
+            code: string;
+            /** Share */
+            share: number;
+            /** Title */
+            title: string;
+        };
+        /** ProfTestRecommendation */
+        ProfTestRecommendation: {
+            /** Activityshare */
+            activityShare?: number | null;
+            /** Alternative */
+            alternative: boolean;
+            /** Avoids */
+            avoids: components["schemas"]["ProfTestReason"][];
+            /** Code */
+            code: string;
+            /** Departments */
+            departments: components["schemas"]["ProfTestDepartment"][];
+            /** Directionname */
+            directionName?: string | null;
+            /** Name */
+            name: string;
+            /** Programkey */
+            programKey: string;
+            /** Rank */
+            rank: number;
+            /** Reasons */
+            reasons: components["schemas"]["ProfTestReason"][];
+            /** Reviewrows */
+            reviewRows: number;
+            /** Score */
+            score: number;
+        };
+        /** ProfTestResultAnswers */
+        ProfTestResultAnswers: {
+            /** Activity */
+            activity: string;
+            /** Avoid */
+            avoid: string[];
+            /** Comparisons */
+            comparisons: components["schemas"]["ProfTestAnswerPair"][];
+            /** Interests */
+            interests: string[];
+        };
+        /** ProfTestResultSnapshot */
+        ProfTestResultSnapshot: {
+            answers: components["schemas"]["ProfTestResultAnswers"];
+            /** Otherprograms */
+            otherPrograms: components["schemas"]["ProfTestOtherProgram"][];
+            preferences: components["schemas"]["ProfTestPreferences"];
+            /** Programcount */
+            programCount: number;
+            /** Rankedprogramcount */
+            rankedProgramCount: number;
+            /** Recommendations */
+            recommendations: components["schemas"]["ProfTestRecommendation"][];
+            /** Releasekey */
+            releaseKey: string;
+            /**
+             * Schemaversion
+             * @constant
+             */
+            schemaVersion: 1;
+        };
         /** ReleaseMetadataRecord */
         ReleaseMetadataRecord: {
             /**
@@ -1217,6 +1370,18 @@ export interface components {
             valid_from?: string | null;
             /** Valid To */
             valid_to?: string | null;
+        };
+        /** ResolveResultResponse */
+        ResolveResultResponse: {
+            snapshot: components["schemas"]["ProfTestResultSnapshot"];
+        };
+        /** SaveResultResponse */
+        SaveResultResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "created" | "existing";
         };
         /** SourceEvidenceReference */
         SourceEvidenceReference: {
@@ -1904,6 +2069,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_prof_test_result_api_v1_prof_test_results_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** ProfTestResultSnapshot */
+                    snapshot: {
+                        /** ProfTestResultAnswers */
+                        answers: {
+                            /** Activity */
+                            activity: string;
+                            /** Avoid */
+                            avoid: string[];
+                            /** Comparisons */
+                            comparisons: {
+                                /** Left */
+                                left: string;
+                                /** Right */
+                                right: string;
+                                /** Value */
+                                value: number;
+                            }[];
+                            /** Interests */
+                            interests: string[];
+                        };
+                        /** Otherprograms */
+                        otherPrograms: {
+                            /** Code */
+                            code: string;
+                            /** Name */
+                            name: string;
+                            /** Programkey */
+                            programKey: string;
+                            /** Score */
+                            score: number;
+                        }[];
+                        /** ProfTestPreferences */
+                        preferences: {
+                            activity: {
+                                /** Key */
+                                key: string;
+                                /** Title */
+                                title: string;
+                            } | null;
+                            /** Avoid */
+                            avoid: {
+                                /** Code */
+                                code: string;
+                                /** Title */
+                                title: string;
+                            }[];
+                            /** Interests */
+                            interests: {
+                                /** Code */
+                                code: string;
+                                /** Title */
+                                title: string;
+                            }[];
+                        };
+                        /** Programcount */
+                        programCount: number;
+                        /** Rankedprogramcount */
+                        rankedProgramCount: number;
+                        /** Recommendations */
+                        recommendations: {
+                            /** Activityshare */
+                            activityShare?: number | null;
+                            /** Alternative */
+                            alternative: boolean;
+                            /** Avoids */
+                            avoids: {
+                                /** Code */
+                                code: string;
+                                /** Share */
+                                share: number;
+                                /** Title */
+                                title: string;
+                            }[];
+                            /** Code */
+                            code: string;
+                            /** Departments */
+                            departments: {
+                                /** Code */
+                                code?: string | null;
+                                /** Name */
+                                name?: string | null;
+                            }[];
+                            /** Directionname */
+                            directionName?: string | null;
+                            /** Name */
+                            name: string;
+                            /** Programkey */
+                            programKey: string;
+                            /** Rank */
+                            rank: number;
+                            /** Reasons */
+                            reasons: {
+                                /** Code */
+                                code: string;
+                                /** Share */
+                                share: number;
+                                /** Title */
+                                title: string;
+                            }[];
+                            /** Reviewrows */
+                            reviewRows: number;
+                            /** Score */
+                            score: number;
+                        }[];
+                        /** Releasekey */
+                        releaseKey: string;
+                        /**
+                         * Schemaversion
+                         * @constant
+                         */
+                        schemaVersion: 1;
+                    };
+                    /** Token */
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveResultResponse"];
+                };
+            };
+        };
+    };
+    resolve_prof_test_result_api_v1_prof_test_results_resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Token */
+                    token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResolveResultResponse"];
                 };
             };
         };

@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from hashlib import sha256
 from html import unescape
@@ -16,6 +16,7 @@ from bs4 import BeautifulSoup
 from andromeda.ingestion.contracts.constraints import http_url
 from andromeda.ingestion.contracts.raw import JsonValue, RawSourceGap, RawSourceSnapshot
 from andromeda.ingestion.contracts.source import CapturedSources, source_fetch_gap
+from andromeda.ingestion.fetch_policy import FetchPolicy, SourceHostPolicy
 from andromeda.shared.contracts.errors import ContractError, ErrorCode, ErrorDetail
 
 from .fetch import FetchConfig, Fetcher
@@ -33,7 +34,31 @@ S06_DETAIL_API_BASE_URL = "https://api.www.bmstu.ru/majors/"
 ORDERS_MANIFEST_URL = "https://priem.bmstu.ru/lists/orders.json"
 PUBLIC_PLAN_HOSTS = frozenset(("disk.yandex.ru", "clck.ru", "clck.su"))
 PUBLIC_DOWNLOAD_HOST_SUFFIXES = (".yandex.ru", ".yandex.net")
+DAM_HOST = "api-cms-proxy.bmstu.ru"
+DAM_SHARE_PATH = re.compile(r"^/gw/dam/share/([A-Za-z0-9]{32})$")
+DAM_FILE_PATH = "/gw/dam/api/v1/public/shares/{token}/file"
 DEFAULT_FIXTURE_DIR = Path(__file__).resolve().parents[5] / "tests" / "fixtures" / "tracer" / "raw"
+
+
+class _DamFetchConfig(FetchConfig):
+    """Allow the exact public DAM host only on the dedicated fetcher.
+
+    The adapter-wide ``BMSTU_SOURCE_HOST_POLICY`` is intentionally unchanged:
+    this subclass is used exclusively for one validated public DAM file URL,
+    so Yandex redirect and allowlist checks keep their existing behaviour.
+    """
+
+    def as_policy(self) -> FetchPolicy:
+        policy = super().as_policy()
+        return replace(
+            policy,
+            host_policy=SourceHostPolicy(
+                allowed_hosts=frozenset(
+                    set(policy.host_policy.allowed_hosts) | {DAM_HOST}
+                ),
+                allowed_suffixes=policy.host_policy.allowed_suffixes,
+            ),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -70,7 +95,12 @@ def write_fixture(captured: CapturedSources, fixture_dir: Path) -> None:
             {
                 "source_kind": snapshot.source_kind,
                 "requested_url": str(snapshot.requested_url),
-                "final_url": str(snapshot.requested_url),
+                "final_url": (
+                    str(snapshot.final_url)
+                    if snapshot.source_kind == "bmstu_curriculum_document"
+                    and _dam_share_token(str(snapshot.requested_url)) is not None
+                    else str(snapshot.requested_url)
+                ),
                 "status_code": snapshot.status_code,
                 "content_type": snapshot.content_type,
                 "captured_at": snapshot.captured_at.isoformat(),
@@ -85,14 +115,23 @@ def write_fixture(captured: CapturedSources, fixture_dir: Path) -> None:
 
 
 class BmstuSource:
-    def __init__(self, fetcher: Fetcher | None = None) -> None:
+    def __init__(
+        self,
+        fetcher: Fetcher | None = None,
+        *,
+        dam_fetcher: Fetcher | None = None,
+    ) -> None:
         self.fetcher = fetcher or Fetcher(FetchConfig(browser_mode="never"))
+        self._dam_fetcher = dam_fetcher
         self._owns_fetcher = fetcher is None
+        self._owns_dam_fetcher = False
         self._capture_gaps: list[RawSourceGap] = []
 
     def close(self) -> None:
         if self._owns_fetcher:
             self.fetcher.close()
+        if self._owns_dam_fetcher and self._dam_fetcher is not None:
+            self._dam_fetcher.close()
 
     def capture(self, mode: str = "fixture", fixture_dir: Path | None = None) -> CapturedSources:
         logger.info("source_capture_start mode=%s", mode)
@@ -181,6 +220,9 @@ class BmstuSource:
     ) -> tuple[RawSourceSnapshot, ...]:
         if max_documents is not None and max_documents < 1:
             raise ValueError("max_documents must be positive")
+        dam_token = _dam_share_token(public_url)
+        if dam_token is not None:
+            return self._fetch_dam_document(public_url, dam_token)
         if not _is_supported_public_plan_url(public_url):
             selection_logger.warning("study_plan_host_rejected plan_url=%s", public_url)
             self._capture_gaps.append(source_fetch_gap("bmstu_curriculum_metadata", public_url, "unsupported_source_host"))
@@ -297,6 +339,58 @@ class BmstuSource:
                 pending.append((_json_object(resource.body), depth))
         selection_logger.info("[FIX:study-plan-resolution] metadata_requests=%d documents=%d", requests + 1, len(urls))
         return urls
+
+    def _fetch_dam_document(
+        self, card_url: str, token: str
+    ) -> tuple[RawSourceSnapshot, ...]:
+        """Fetch the exact public DAM file for one validated share token.
+
+        The card URL stays the provenance ``requested_url``; the PDF endpoint
+        of the same host is the ``final_url``.  No other DAM route is used.
+        """
+
+        file_url = _dam_file_url(token)
+        resource = self._fetch_dam_http(file_url)
+        if resource.error or resource.status_code != 200 or not resource.body:
+            selection_logger.warning("study_plan_dam_unavailable card_url=%s", card_url)
+            self._capture_gaps.append(
+                source_fetch_gap(
+                    "bmstu_curriculum_document",
+                    card_url,
+                    resource.error_code or "dam_document_unavailable",
+                )
+            )
+            return ()
+        if str(resource.final_url or "").split("?", 1)[0] != file_url:
+            selection_logger.warning("study_plan_dam_redirected card_url=%s", card_url)
+            self._capture_gaps.append(
+                source_fetch_gap(
+                    "bmstu_curriculum_document", card_url, "dam_document_redirected"
+                )
+            )
+            return ()
+        if not is_pdf(resource.body, resource.content_type, file_url):
+            selection_logger.warning("study_plan_dam_not_pdf card_url=%s", card_url)
+            self._capture_gaps.append(
+                source_fetch_gap(
+                    "bmstu_curriculum_document", card_url, "dam_document_not_pdf"
+                )
+            )
+            return ()
+        snapshot = self._snapshot("bmstu_curriculum_document", card_url, resource)
+        selection_logger.info(
+            "dam_document_captured card_url=%s file_url=%s bytes=%d",
+            card_url,
+            file_url,
+            len(resource.body),
+        )
+        return (snapshot,)
+
+    def _fetch_dam_http(self, url: str) -> FetchedResource:
+        if self._dam_fetcher is None:
+            self._dam_fetcher = Fetcher(_DamFetchConfig(browser_mode="never"))
+            self._owns_dam_fetcher = True
+        return self._dam_fetcher.fetch_http(url)
 
     def _fetch_snapshot(self, kind: str, url: str) -> RawSourceSnapshot:
         fetch_http = getattr(self.fetcher, "fetch_http", None)
@@ -529,6 +623,28 @@ def _is_supported_public_plan_url(value: str) -> bool:
     return parsed.scheme == "https" and parsed.hostname in PUBLIC_PLAN_HOSTS
 
 
+def _dam_share_token(value: str) -> str | None:
+    """Return the token for an exact public DAM share card URL, else ``None``."""
+
+    try:
+        parsed = urlparse(value)
+        port = parsed.port
+    except ValueError:
+        return None
+    if parsed.scheme != "https" or parsed.hostname != DAM_HOST:
+        return None
+    if parsed.username or parsed.password or port not in (None, 443):
+        return None
+    if parsed.query or parsed.fragment:
+        return None
+    match = DAM_SHARE_PATH.fullmatch(parsed.path)
+    return match.group(1) if match else None
+
+
+def _dam_file_url(token: str) -> str:
+    return f"https://{DAM_HOST}{DAM_FILE_PATH.format(token=token)}"
+
+
 def _is_supported_download_url(value: str) -> bool:
     parsed = urlparse(value)
     hostname = parsed.hostname or ""
@@ -587,6 +703,7 @@ def _required_datetime(item: JsonObject, key: str, index: int) -> datetime:
 
 
 __all__ = [
+    "DAM_HOST",
     "DEFAULT_FIXTURE_DIR",
     "ORDERS_MANIFEST_URL",
     "S01_URL",
@@ -597,6 +714,8 @@ __all__ = [
     "BmstuSource",
     "CapturedSources",
     "_catalog_page",
+    "_dam_file_url",
+    "_dam_share_token",
     "_detail_plan_records",
     "_is_supported_download_url",
     "_is_supported_public_plan_url",

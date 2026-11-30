@@ -47,29 +47,10 @@
 
 .noise::after {
   position: absolute;
-  top: -10%;
-  left: -10%;
-  width: 120%;
-  height: 120%;
+  inset: -64px;
   background-image: url("/assets/paper-noise.svg");
   content: "";
-  animation: grain 8s steps(10) infinite;
 }
-
-@keyframes grain {
-  0%, 100% { transform: translate(0); }
-  10% { transform: translate(-2%, -3%); }
-  20% { transform: translate(-3%, 2%); }
-  30% { transform: translate(2%, -4%); }
-  40% { transform: translate(-2%, 4%); }
-  50% { transform: translate(-3%, 2%); }
-  60% { transform: translate(3%, 0); }
-  70% { transform: translateY(3%); }
-  80% { transform: translate(2%, 4%); }
-  90% { transform: translate(-2%, 2%); }
-}
-
-@media (max-width: 700px) { .noise::after { animation: none; } }
 
 :global(button),
 :global(input),
@@ -93,7 +74,6 @@
 }
 
 :global(@media (prefers-reduced-motion: reduce)) {
-  .noise::after { animation: none; }
   *,
   *::before,
   *::after {

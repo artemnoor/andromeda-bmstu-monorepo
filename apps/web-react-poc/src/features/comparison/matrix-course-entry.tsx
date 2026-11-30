@@ -9,7 +9,7 @@ export function MatrixCourseEntry({ item }: { item: ComparisonCurriculumItem }) 
     item.hours === null ? null : `${new Intl.NumberFormat("ru-RU").format(item.hours)} ч.`,
     item.assessmentType,
   ].filter((value): value is string => Boolean(value));
-  return <div className={styles.courseEntry}><span className={styles.courseCategory}>{category}</span><span className={styles.courseMeta}>{details.join(" · ")}</span></div>;
+  return <div className={styles.courseEntry}><span className={styles.courseCategory}>{category}{item.classification?.reviewStatus === "needs_review" ? " · требуется проверка" : ""}</span><span className={styles.courseMeta}>{details.join(" · ")}</span></div>;
 }
 
 export function MatrixMissingCell({ program }: { program: ProgramComparisonModel }) {

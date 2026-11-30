@@ -5,6 +5,7 @@ from . import (
     catalog_models,
     evidence_models,
     models,
+    prof_test_results,
     source_models,
     subject_classification_models,
 )
@@ -15,9 +16,11 @@ from .models import (
     ProposalModel,
     ProposalRevisionModel,
 )
+from .prof_test_results import ProfTestSavedResultModel
 
 __all__ = [
     "Base",
+    "ProfTestSavedResultModel",
     "ProposalEventModel",
     "ProposalEvidenceReferenceModel",
     "ProposalModel",
@@ -26,6 +29,7 @@ __all__ = [
     "catalog_models",
     "evidence_models",
     "models",
+    "prof_test_results",
     "source_models",
     "subject_classification_models",
 ]

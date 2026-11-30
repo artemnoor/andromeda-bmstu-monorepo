@@ -89,7 +89,6 @@ export function LearningOverviewAccordion() {
     <Accordion
       type="single"
       collapsible
-      defaultValue="study-plan"
       className={styles.accordion}
     >
       {topics.map((topic) => (
@@ -141,7 +140,7 @@ export function LearningOverviewAccordion() {
                 >
                   {action.label}
                   <span className={styles.actionIcon} aria-hidden="true">
-                    <HugeiconsIcon icon={ArrowRight01Icon} size={18} />
+                    <HugeiconsIcon icon={ArrowRight01Icon} size={24} />
                   </span>
                 </Link>
               ))}

@@ -1,6 +1,8 @@
 import { clearPocStorage, expect, expectHealthyBrowser, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { PNG } from "pngjs";
+import jsQR from "jsqr";
 
 const RELEASE_KEY = "release-prof-test-2026";
 const CAMPAIGN_KEY = "campaign:admission:2026";
@@ -102,9 +104,16 @@ async function installProfTestApi(pageObject: Page, options: {
   readonly invalidSnapshotSchema?: boolean;
   readonly failFirstCatalogRequest?: boolean;
   readonly programRequestDelayMs?: number;
+  readonly resultStore?: Map<string, { snapshot: unknown }>;
+  readonly failFirstSave?: boolean;
+  readonly firstSaveDelayMs?: number;
+  readonly requestLog?: string[];
 } = {}) {
   let shouldFailFirstCatalogRequest = options.failFirstCatalogRequest ?? false;
+  let shouldFailFirstSave = options.failFirstSave ?? false;
+  let saveCount = 0;
   let releaseRequestCount = 0;
+  const resultStore = options.resultStore ?? new Map<string, { snapshot: unknown }>();
   await pageObject.route("**/data/prof-test-profile-snapshot.json", (route) => route.fulfill({
     status: 200,
     contentType: "application/json",
@@ -118,6 +127,32 @@ async function installProfTestApi(pageObject: Page, options: {
     const url = new URL(route.request().url());
     const pathname = decodeURIComponent(url.pathname);
     let body: unknown;
+    if (!pathname.startsWith("/api/v1/prof-test/")) options.requestLog?.push(pathname);
+    if (pathname === "/api/v1/prof-test/results") {
+      const attempt = saveCount;
+      saveCount += 1;
+      if (attempt === 0 && options.firstSaveDelayMs) await new Promise((resolve) => setTimeout(resolve, options.firstSaveDelayMs));
+      if (shouldFailFirstSave) {
+        shouldFailFirstSave = false;
+        await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: { code: "result_store_unavailable" } }) });
+        return;
+      }
+      const payload = route.request().postDataJSON() as { token: string; snapshot: unknown };
+      const existing = resultStore.has(payload.token);
+      resultStore.set(payload.token, { snapshot: payload.snapshot });
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: existing ? "existing" : "created" }) });
+      return;
+    }
+    if (pathname === "/api/v1/prof-test/results/resolve") {
+      const payload = route.request().postDataJSON() as { token: string };
+      const stored = resultStore.get(payload.token);
+      if (!stored) {
+        await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: { code: "result_not_found" } }) });
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ snapshot: stored.snapshot }) });
+      return;
+    }
     if (pathname === "/api/v1/programs" && options.programRequestDelayMs) {
       await new Promise((resolve) => setTimeout(resolve, options.programRequestDelayMs));
     }
@@ -197,6 +232,41 @@ async function answerComparisonsUntilResults(pageObject: Page) {
     await tieChoice.click();
     await pageObject.getByRole("button", { name: /Продолжить|Показать результат/ }).click();
   }
+}
+
+async function answerNeutral(pageObject: Page) {
+  await pageObject.getByRole("button", { name: /Пока трудно выбрать/ }).click();
+  await pageObject.getByRole("button", { name: "Продолжить" }).click();
+  await pageObject.getByRole("button", { name: /Не уверен — пропустить/ }).click();
+  await pageObject.getByRole("button", { name: "Продолжить" }).click();
+  await pageObject.getByRole("button", { name: /Готов попробовать всё/ }).click();
+  await pageObject.getByRole("button", { name: "Продолжить" }).click();
+  await answerComparisonsUntilResults(pageObject);
+}
+
+async function waitForShareLink(pageObject: Page): Promise<string> {
+  const field = pageObject.locator("#result-share-link");
+  await expect(field).toBeVisible();
+  await expect.poll(async () => field.inputValue()).toMatch(/#result=[A-Za-z0-9_-]{43}$/);
+  return field.inputValue();
+}
+
+async function decodeShareQr(pageObject: Page): Promise<string> {
+  const dataUrl = await pageObject.locator('[data-qa="result-share"] img').evaluate(async (element) => {
+    const image = element as HTMLImageElement;
+    await image.decode().catch(() => undefined);
+    const canvas = document.createElement("canvas");
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas is unavailable");
+    context.drawImage(image, 0, 0);
+    return canvas.toDataURL("image/png");
+  });
+  const png = PNG.sync.read(Buffer.from(dataUrl.split(",")[1] ?? "", "base64"));
+  const decoded = jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
+  if (!decoded) throw new Error("The rendered QR code could not be decoded");
+  return decoded.data;
 }
 
 async function expectResultsBelowNavigation(pageObject: Page) {
@@ -609,4 +679,148 @@ test("long canonical interest names fit narrow phones without clipping", async (
   expect(dimensions.contentRight).toBeLessThanOrEqual(dimensions.cardRight);
   await design.click();
   await expect(design).toHaveAttribute("aria-pressed", "true");
+});
+
+test("publishes the short link and QR automatically, and a retake gets a new token", async ({ page, diagnostics }) => {
+  await page.unrouteAll();
+  const resultStore = new Map<string, { snapshot: unknown }>();
+  await installProfTestApi(page, { resultStore });
+  await page.goto("/discover");
+  await answerCoreQuestions(page);
+  await answerComparisonsUntilResults(page);
+  await expect(page.getByRole("heading", { level: 2, name: "Лучшие совпадения" })).toBeVisible();
+
+  const firstLink = await waitForShareLink(page);
+  expect(await decodeShareQr(page)).toBe(firstLink);
+  expect(resultStore.size).toBe(1);
+  expect(new URL(firstLink).hash).toMatch(/^#result=[A-Za-z0-9_-]{43}$/);
+  expect(new URL(firstLink).search).toBe("");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await expect(page.getByRole("img", { name: /QR-код/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Пройти заново", exact: true }).click();
+  await answerCoreQuestions(page);
+  await answerComparisonsUntilResults(page);
+  const secondLink = await waitForShareLink(page);
+  expect(secondLink).not.toBe(firstLink);
+  expect(resultStore.size).toBe(2);
+  expectHealthyBrowser(diagnostics);
+});
+
+test("a neutral completion is saved and restored without fabricated recommendations", async ({ page, browser }) => {
+  await page.unrouteAll();
+  const resultStore = new Map<string, { snapshot: unknown }>();
+  await installProfTestApi(page, { resultStore });
+  await page.goto("/discover");
+  await answerNeutral(page);
+  await expect(page.getByRole("heading", { level: 2, name: "Уточним твои интересы" })).toBeVisible();
+  const link = await waitForShareLink(page);
+  expect(resultStore.size).toBe(1);
+  const stored = [...resultStore.values()][0]?.snapshot as { recommendations: unknown[]; otherPrograms: unknown[]; preferences: { interests: unknown[] } };
+  expect(stored.recommendations).toEqual([]);
+  expect(stored.otherPrograms).toEqual([]);
+
+  const context = await browser.newContext();
+  const restored = await context.newPage();
+  const academicRequests: string[] = [];
+  await installProfTestApi(restored, { resultStore, changedPlanRelease: true, requestLog: academicRequests });
+  await restored.goto(link);
+  await expect(restored.getByRole("heading", { level: 1, name: "Сохранённый результат" })).toBeVisible();
+  await expect(restored.getByText(/нет персональных рекомендаций/)).toBeVisible();
+  await expect(restored.getByRole("article")).toHaveCount(0);
+  expect(academicRequests).toEqual([]);
+  await context.close();
+});
+
+test("saved links survive a changed academic release and follow hash history without plans", async ({ page, browser }) => {
+  await page.unrouteAll();
+  const resultStore = new Map<string, { snapshot: unknown }>();
+  await installProfTestApi(page, { resultStore });
+  await page.goto("/discover");
+  await answerCoreQuestions(page);
+  await answerComparisonsUntilResults(page);
+  const mathLink = await waitForShareLink(page);
+
+  await page.getByRole("button", { name: "Пройти заново", exact: true }).click();
+  await page.getByRole("button", { name: /Физика/ }).click();
+  await page.getByRole("button", { name: "Продолжить" }).click();
+  await page.getByRole("button", { name: /Слушать и разбираться/ }).click();
+  await page.getByRole("button", { name: "Продолжить" }).click();
+  await page.getByRole("button", { name: "Продолжить" }).click();
+  await answerComparisonsUntilResults(page);
+  const physicsLink = await waitForShareLink(page);
+  expect(physicsLink).not.toBe(mathLink);
+
+  const context = await browser.newContext();
+  const restored = await context.newPage();
+  const academicRequests: string[] = [];
+  // A different academic release is never consulted for a saved snapshot.
+  await installProfTestApi(restored, { resultStore, changedSnapshotRelease: true, changedPlanRelease: true, requestLog: academicRequests });
+  await restored.goto(mathLink);
+  await expect(restored.getByRole("heading", { level: 1, name: "Сохранённый результат" })).toBeVisible();
+  const preferences = restored.locator('section[aria-labelledby="saved-preferences-title"]');
+  await expect(preferences).toContainText("Математика");
+
+  await restored.evaluate((hash) => { window.location.hash = hash; }, new URL(physicsLink).hash);
+  await expect(preferences).toContainText("Физика");
+  await restored.goBack();
+  await expect(preferences).toContainText("Математика");
+  expect(academicRequests).toEqual([]);
+  await context.close();
+});
+
+test("a failed save keeps results usable and retry reuses one token", async ({ page }) => {
+  await page.unrouteAll();
+  const resultStore = new Map<string, { snapshot: unknown }>();
+  await installProfTestApi(page, { resultStore, failFirstSave: true });
+  await page.goto("/discover");
+  await answerCoreQuestions(page);
+  await answerComparisonsUntilResults(page);
+  await expect(page.getByRole("heading", { level: 2, name: "Лучшие совпадения" })).toBeVisible();
+  await expect(page.getByText(/Не удалось сохранить ссылку/)).toBeVisible();
+  await expect(page.locator("#result-share-link")).toHaveCount(0);
+  await expect(page.getByRole("article").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Повторить сохранение" }).click();
+  const link = await waitForShareLink(page);
+  expect(resultStore.size).toBe(1);
+  expect([...resultStore.keys()][0]).toBe(new URL(link).hash.replace("#result=", ""));
+});
+
+test("a stale save response cannot replace a link after editing answers", async ({ page }) => {
+  await page.unrouteAll();
+  const resultStore = new Map<string, { snapshot: unknown }>();
+  await installProfTestApi(page, { resultStore, firstSaveDelayMs: 5_000 });
+  await page.goto("/discover");
+  await answerCoreQuestions(page);
+  await answerComparisonsUntilResults(page);
+  await expect(page.getByText(/Сохраняем результат/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Изменить ответы" }).click();
+  await page.getByRole("button", { name: "Продолжить" }).click();
+  await page.getByRole("button", { name: /Слушать и разбираться/ }).click();
+  await page.getByRole("button", { name: "Продолжить" }).click();
+  await page.getByRole("button", { name: "Продолжить" }).click();
+  await answerComparisonsUntilResults(page);
+  const secondLink = await waitForShareLink(page);
+  await page.waitForTimeout(5_400);
+  await expect(page.locator("#result-share-link")).toHaveValue(secondLink);
+  expect(resultStore.size).toBe(2);
+});
+
+test("invalid saved links are rejected without loading academic plans", async ({ page }) => {
+  await page.unrouteAll();
+  const academicRequests: string[] = [];
+  await installProfTestApi(page, { resultStore: new Map(), requestLog: academicRequests });
+  await page.goto(`/discover#result=${"a".repeat(42)}`);
+  await expect(page.getByRole("alert")).toContainText("Ссылка на результат недействительна");
+  await expect(page.getByRole("heading", { level: 2, name: "Лучшие совпадения" })).toHaveCount(0);
+  expect(academicRequests).toEqual([]);
+
+  await page.goto(`/discover#result=${"A".repeat(43)}`);
+  await expect(page.getByRole("alert")).toContainText("недействительна, устарела");
+  expect(academicRequests).toEqual([]);
 });

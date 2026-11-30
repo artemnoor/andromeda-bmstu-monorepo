@@ -1,0 +1,48 @@
+.panel { display: grid; gap: 22px; min-width: 0; padding: 26px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
+.head { display: grid; gap: 8px; max-width: 760px; }
+.kicker { margin: 0; color: var(--accent); font-size: 11px; font-weight: 600; letter-spacing: .1em; }
+.heading { margin: 4px 0 0; color: var(--text); font-size: 28px; font-weight: 500; line-height: 1.15; letter-spacing: -.03em; }
+.description, .caption, .qrCaption, .status, .errorHint { margin: 0; color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+.readyGrid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.qrColumn { display: grid; gap: 10px; justify-items: start; }
+.qrImage { display: block; width: 220px; height: 220px; padding: 10px; border-radius: 14px; background: #fff; }
+.qrCaption { max-width: 230px; font-size: 12.5px; }
+.qrFallback { margin: 0; padding: 32px 18px; border: 1px dashed var(--line); border-radius: 14px; color: var(--text-muted); font-size: 13px; line-height: 1.6; }
+.linkColumn { display: grid; gap: 10px; min-width: 0; }
+.label { color: var(--text-muted); font-size: 13px; }
+.linkRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.link { flex: 1 1 320px; min-width: 0; min-height: 48px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--text); background: var(--surface-raised); font-size: 13px; }
+.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.button, .buttonPrimary { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 11px 18px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 14px; font-weight: 550; cursor: pointer; }
+.button:hover { border-color: var(--accent-line); background: rgb(255 255 255 / 4%); }
+.button:disabled { opacity: .5; cursor: wait; }
+.buttonPrimary { border-color: transparent; background: var(--accent); color: #171b2e; }
+.buttonPrimary:hover { background: #e4ccff; }
+.button:focus-visible, .buttonPrimary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.errorBox { display: grid; justify-items: start; gap: 10px; padding: 18px; border: 1px solid rgb(255 158 158 / 40%); border-radius: 14px; background: rgb(255 158 158 / 7%); }
+.errorBox p { margin: 0; color: var(--danger, #ff9e9e); font-size: 15px; line-height: 1.55; }
+.errorHint { color: var(--text-muted) !important; font-size: 13.5px !important; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.otherPrograms { border-block: 1px solid var(--line); padding-block: 4px; }
+.otherPrograms summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding-block: 12px; color: var(--text); font-size: 14px; cursor: pointer; list-style: none; }
+.otherPrograms summary::after { content: '+'; color: var(--accent); font-size: 20px; }
+.otherPrograms[open] summary::after { content: '−'; }
+.otherHint { margin: 0 0 8px; color: var(--text-muted); font-size: 13px; line-height: 1.7; }
+.otherList { margin: 0; padding: 0; list-style: none; }
+.otherRow { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; align-items: baseline; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
+.otherCode { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.otherName { color: var(--text); font-size: 15px; line-height: 1.45; text-decoration: none; overflow-wrap: anywhere; }
+.otherName:hover { text-decoration: underline; text-underline-offset: 4px; }
+.otherScore { color: var(--text-muted); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .panel { padding: 18px; gap: 18px; }
+  .readyGrid { grid-template-columns: 1fr; gap: 18px; }
+  .qrImage { width: 180px; height: 180px; }
+  .qrCaption { max-width: none; }
+  .linkRow { display: grid; grid-template-columns: 1fr; }
+  .buttonPrimary { width: 100%; }
+  .otherRow { grid-template-columns: 1fr auto; gap: 6px 12px; }
+  .otherCode { grid-column: 1; grid-row: 1; }
+  .otherName { grid-column: 1; grid-row: 2; }
+  .otherScore { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+}

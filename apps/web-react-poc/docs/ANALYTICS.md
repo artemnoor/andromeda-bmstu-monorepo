@@ -1,6 +1,6 @@
 # Аналитика Rybbit
 
-Бесплатная самостоятельная установка Rybbit v2.9.0 работает на текущей ВМ. Подписка и внешние API-ключи не используются. Панель: https://analytics.185.135.175.229.sslip.io. Данные сайта закрыты авторизацией; регистрация новых пользователей отключена.
+Самостоятельная установка Rybbit v2.9.0 работает на текущей ВМ. Отдельной подписки на Rybbit и внешних API-ключей нет; вычислительные ресурсы ВМ оплачиваются. Панель: https://analytics.andromedabmstu.ru. Данные сайта закрыты авторизацией; регистрация новых пользователей отключена.
 
 ## Подключение сайта
 
@@ -81,6 +81,6 @@ sudo docker compose -p andromeda-analytics --project-directory /opt/andromeda-an
 sudo docker compose -p andromeda-analytics --project-directory /opt/andromeda-analytics logs --tail 50 backend
 ```
 
-Nginx: `/etc/nginx/sites-available/andromeda-analytics`, `/etc/nginx/conf.d/andromeda-analytics.conf` и collector location в существующем `andromeda-preview`. TLS-сертификат Let's Encrypt автоматически продлевается; после продления Nginx перезагружает конфигурацию. Использован адрес sslip.io, указывающий на текущий IP; при смене IP нужно перенести адрес/сертификат панели. Копии данных требуют PostgreSQL dump и ClickHouse backup — одних compose-файлов недостаточно.
+Nginx: `/etc/nginx/sites-available/andromeda-analytics`, `/etc/nginx/conf.d/andromeda-analytics.conf` и collector location в существующем `andromeda-preview`. TLS-сертификат Let's Encrypt автоматически продлевается; после продления Nginx перезагружает конфигурацию. С 8 ноября 2026 года панель использует постоянный поддомен `analytics.andromedabmstu.ru`; `BASE_URL` и `DOMAIN_NAME` обновлены. Публичный IP ВМ `94.131.93.175` зарезервирован (`reserved=true`, address ID `ad1fd7g5svuuca3jspg6`): не освобождать адрес перед остановкой или переносом ВМ. Копии данных требуют PostgreSQL dump и ClickHouse backup — одних compose-файлов недостаточно.
 
 Официальная документация: https://rybbit.com/docs/self-hosting-guides/self-hosting-manual и https://rybbit.com/docs/track-events.

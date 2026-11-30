@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy import Engine, inspect, text
 
 VERSION_TABLE = "academic_data_alembic_version"
-SERVICE_SCHEMA_HEAD = "a419d3e81b7c"
+SERVICE_SCHEMA_HEAD = "d1f4c7a92b60"
 
 
 def current_schema_revision(engine: Engine) -> str | None:

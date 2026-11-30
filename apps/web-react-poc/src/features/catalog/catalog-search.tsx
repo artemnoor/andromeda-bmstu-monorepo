@@ -2,10 +2,18 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { getCatalogOptions } from "./model";
 import type { CatalogProgram } from "./model";
+import { DepartmentCode, DepartmentList } from "@/shared/ui/department-badge";
 import styles from "./catalog-search.module.css";
 
 type Filters = { q: string; direction: string; department: string };
-type Suggestion = { key: string; label: string; detail: string; kind: "Программа" | "Направление" | "Кафедра"; filters: Partial<Filters> };
+type Suggestion = {
+  key: string;
+  label: string;
+  detail: string;
+  kind: "Программа" | "Направление" | "Кафедра";
+  filters: Partial<Filters>;
+  departments?: readonly { code: string | null; name: string | null }[];
+};
 
 function Highlight({ text, query }: { text: string; query: string }) {
   const start = text.toLocaleLowerCase("ru").indexOf(query.trim().toLocaleLowerCase("ru"));
@@ -40,7 +48,7 @@ export function CatalogSearch({ programs, filters, onChange, onReset }: {
       ["Направление", "direction", options.directions],
     ] as const) {
       for (const item of items.filter((item) => item.label.toLocaleLowerCase("ru").includes(query)).slice(0, 2)) {
-        result.push({ key: `${key}:${item.value}`, label: item.label, detail: "Добавить фильтр", kind, filters: { q: "", [key]: item.value } });
+        result.push({ key: `${key}:${item.value}`, label: item.label, detail: "Добавить фильтр", kind, filters: { q: "", [key]: item.value }, ...(kind === "Кафедра" ? { departments: [{ code: item.value, name: null }] } : {}) });
       }
     }
     const seen = new Set<string>();
@@ -52,7 +60,7 @@ export function CatalogSearch({ programs, filters, onChange, onReset }: {
     for (const program of matchingPrograms) {
       if (seen.has(program.name)) continue;
       seen.add(program.name);
-      result.push({ key: program.external_key, label: program.name, detail: [program.code, program.departments.map((department) => department.code).filter(Boolean).join(", ")].filter(Boolean).join(" · "), kind: "Программа", filters: { q: program.name } });
+      result.push({ key: program.external_key, label: program.name, detail: [program.code].filter(Boolean).join(" · "), kind: "Программа", filters: { q: program.name }, departments: program.departments });
       if (seen.size === 3) break;
     }
     return result.slice(0, 6);
@@ -98,7 +106,7 @@ export function CatalogSearch({ programs, filters, onChange, onReset }: {
         <div className={styles.searchBox}>
           <svg className={styles.searchIcon} viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" strokeWidth="1.6" /><path d="m15.5 15.5 4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
           <div className={styles.inputWrap}>
-          <input ref={input} id="program-search" type="search" role="combobox" aria-label="Поиск по каталогу" aria-autocomplete="list" aria-expanded={showSuggestions} aria-controls={showSuggestions ? `${id}-suggestions` : undefined} aria-activedescendant={activeSuggestion ? `${id}-${active}` : undefined} aria-describedby={`${id}-hint`} autoComplete="off" enterKeyHint="search" placeholder="Название, код или кафедра" value={filters.q}
+          <input ref={input} id="program-search" type="search" role="combobox" aria-label="Поиск по каталогу" aria-autocomplete="list" aria-expanded={showSuggestions} aria-controls={showSuggestions ? `${id}-suggestions` : undefined} aria-activedescendant={activeSuggestion ? `${id}-${active}` : undefined} autoComplete="off" enterKeyHint="search" placeholder="Название, код или кафедра" value={filters.q}
               onFocus={() => setSuggestionsOpen(true)} onBlur={() => { setSuggestionsOpen(false); setActive(-1); }}
               onChange={(event) => { onChange({ q: event.currentTarget.value }); setSuggestionsOpen(true); setActive(-1); }} onKeyDown={handleKeyDown} />
           </div>
@@ -110,7 +118,11 @@ export function CatalogSearch({ programs, filters, onChange, onReset }: {
             {suggestions.map((suggestion, index) => <li id={`${id}-${index}`} key={suggestion.key} role="option" aria-selected={active === index} className={styles.suggestion} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(suggestion)}>
               <span className={styles.suggestionKind}>{suggestion.kind}</span>
               <span className={styles.suggestionTitle}><Highlight text={suggestion.label} query={filters.q} /></span>
-              <span className={styles.suggestionDetail}>{suggestion.detail}</span>
+              <span className={styles.suggestionDetail}>
+                {suggestion.departments?.length ? <DepartmentList departments={suggestion.departments} /> : null}
+                {suggestion.departments?.length && suggestion.detail ? " · " : null}
+                {suggestion.detail}
+              </span>
             </li>)}
           </ul>
         </div>}
@@ -121,19 +133,21 @@ export function CatalogSearch({ programs, filters, onChange, onReset }: {
         <svg className={styles.chevron} data-open={filtersOpen} viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m6 8 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
     </div>
-    <p className={styles.hint} id={`${id}-hint`}>Начни с интереса, названия или кода. Например: <button type="button" onClick={() => { onChange({ q: "информатика" }); setSuggestionsOpen(true); setActive(-1); input.current?.focus(); }}>информатика</button><span aria-hidden="true"> · </span><button type="button" onClick={() => { onChange({ q: "ИУ7" }); setSuggestionsOpen(true); setActive(-1); input.current?.focus(); }}>ИУ7</button></p>
     <div className={styles.filterReveal} data-open={filtersOpen} id={`${id}-filters`} inert={!filtersOpen}>
       <div className={styles.filterClip}>
         <div className={styles.filters} role="group" aria-label="Фильтры каталога">
-          <div className={styles.filterIntro}><strong>Уточни выбор</strong><span>Можно выбрать один или оба фильтра</span></div>
-          <label className={styles.filterField} htmlFor="direction-filter"><span>Направление</span><select id="direction-filter" value={filters.direction} onChange={(event) => onChange({ direction: event.currentTarget.value })}><option value="">Все направления</option>{options.directions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-          <label className={styles.filterField} htmlFor="department-filter"><span>Кафедра</span><select id="department-filter" value={filters.department} onChange={(event) => onChange({ department: event.currentTarget.value })}><option value="">Все кафедры</option>{options.departments.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-          <p className={styles.filterNote}>Результаты обновляются сразу</p>
+          <label className={styles.filterField} htmlFor="direction-filter"><select aria-label="Направление" id="direction-filter" value={filters.direction} onChange={(event) => onChange({ direction: event.currentTarget.value })}><option value="">Все направления</option>{options.directions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+          <label className={styles.filterField} htmlFor="department-filter"><select aria-label="Кафедра" id="department-filter" value={filters.department} onChange={(event) => onChange({ department: event.currentTarget.value })}><option value="">Все кафедры</option>{options.departments.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
         </div>
       </div>
     </div>
     {(filterCount > 0 || filters.q) && <div className={styles.selection}>
-      {chips.map((chip) => <button type="button" key={`${chip.key}:${chip.value}`} className={styles.chip} aria-label={`Убрать фильтр ${chip.label}: ${chip.options.find((option) => option.value === chip.value)?.label ?? chip.value}`} onClick={() => onChange({ [chip.key]: "" })}><span><small>{chip.label}</small>{chip.options.find((option) => option.value === chip.value)?.label ?? chip.value}</span><CloseIcon /></button>)}
+      {chips.map((chip) => {
+        const option = chip.options.find((entry) => entry.value === chip.value);
+        const label = option?.label ?? chip.value;
+        const name = chip.key === "department" ? label.split(" · ").slice(1).join(" · ") : label;
+        return <button type="button" key={`${chip.key}:${chip.value}`} className={styles.chip} aria-label={`Убрать фильтр ${chip.label}: ${label}`} onClick={() => onChange({ [chip.key]: "" })}><span><small>{chip.label}</small>{chip.key === "department" ? <DepartmentCode code={chip.value} name={name} showName={Boolean(name)} /> : label}</span><CloseIcon /></button>;
+      })}
       <button type="button" className={styles.reset} onClick={() => { onReset(); setActive(-1); setSuggestionsOpen(false); }}>Сбросить всё</button>
     </div>}
   </div>;

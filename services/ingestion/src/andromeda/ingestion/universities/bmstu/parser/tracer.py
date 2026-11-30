@@ -296,6 +296,8 @@ def _parse_curriculum(snapshot: RawSourceSnapshot, program_code: str, source_pro
                 source_page=_object_int(record.get("source_page")),
                 parsed_position=_object_int(record.get("parsed_position")),
                 printed_row_no=_object_int(record.get("row_no")),
+                workload_scope=_workload_scope(record.get("source_row")),
+                is_choice_group=_choice_group(record.get("source_row")),
                 source_sha256=typed.content_sha256,
                 source_position=_object_int(record.get("parsed_position")),
                 source_url=typed.requested_url,
@@ -450,6 +452,22 @@ def _object_text(value: object) -> str | None:
 
 def _object_int(value: object) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+_WORKLOAD_SCOPES = frozenset({"core", "optional", "non_credit", "unknown"})
+
+
+def _workload_scope(source_row: object) -> str:
+    if not isinstance(source_row, Mapping):
+        return "unknown"
+    value = source_row.get("workload_scope")
+    return value if isinstance(value, str) and value in _WORKLOAD_SCOPES else "unknown"
+
+
+def _choice_group(source_row: object) -> bool:
+    if not isinstance(source_row, Mapping):
+        return False
+    return source_row.get("is_choice_group") is True
 
 
 

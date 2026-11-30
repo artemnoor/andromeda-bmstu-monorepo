@@ -10,7 +10,7 @@ export function HomeFooter() {
           <span>Андромеда</span>
         </Link>
         <p>От первого интереса<br /> до своего направления.</p>
-        <span className={styles.description}>Навигатор образовательных программ МГТУ имени Баумана.</span>
+        <span className={styles.description}>Навигатор образовательных программ МГТУ имени Н. Э. Баумана.</span>
       </div>
       <nav className={styles.nav} aria-label="Разделы сайта">
         <h2>Твой выбор</h2>

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +25,10 @@ class GeometryRow:
     row_number: int
     name: str
     cells: list[dict[str, Any]]
+    # The seven printed total-workload tokens left of the first semester cell:
+    # z.e., hours, audited, lectures, practices, labs, self-study. Empty when the
+    # printed block is shorter (for example a blank total z.e. column).
+    total_values: list[int | float] = field(default_factory=list)
 
 
 class CurriculumGeometry:
@@ -111,6 +115,16 @@ def read_curriculum_geometry(body: bytes) -> CurriculumGeometry:
         if not chairs:
             continue
         chair_x = chairs[0]["x"]
+        # Left edge of the printed total-workload block. The same "Общая, з.е."
+        # heading exists on every table page; use its actual position instead of
+        # assuming a character column.
+        total_labels = [
+            word for word in words
+            if word["text"].startswith("Общая") and 0 <= word["y"] - header_y <= 60
+        ]
+        total_start_x = min((word["x"] for word in total_labels), default=None)
+        if total_start_x is not None:
+            total_start_x -= 3
         grouped: list[list[dict[str, Any]]] = []
         for word in sorted(words, key=lambda word: (word["y"], word["x"])):
             if word["y"] <= header_y + 10:
@@ -130,5 +144,25 @@ def read_curriculum_geometry(body: bytes) -> CurriculumGeometry:
             title = " ".join(word["text"] for word in group[1:] if word["x"] < chair_x - 5)
             if not title:
                 continue
-            rows.append(GeometryRow(page_number, int(group[0]["text"]), title, _cells(group, starts)))
+            total_values: list[int | float] = []
+            if total_start_x is not None:
+                printed = [
+                    float(word["text"].replace(",", "."))
+                    for word in group
+                    if total_start_x <= word["x"] < starts[0]
+                    and NUMBER.fullmatch(word["text"])
+                ][-7:]
+                total_values = [
+                    int(value) if float(value).is_integer() else value
+                    for value in printed
+                ]
+            rows.append(
+                GeometryRow(
+                    page_number,
+                    int(group[0]["text"]),
+                    title,
+                    _cells(group, starts),
+                    total_values,
+                )
+            )
     return CurriculumGeometry(rows, semester_totals)

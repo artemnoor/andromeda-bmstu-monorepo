@@ -67,7 +67,7 @@ export default function WorkloadChart({ data }: { data: LoadedProgramComparison 
     <section className={styles.section} id="workload" aria-labelledby="workload-title">
       <div className={styles.workloadPanel}>
         <div className={styles.panelHead}>
-          <div><h2 className={styles.workloadTitle} id="workload-title">Нагрузка по семестрам</h2><p>Часы по семестрам для выбранных программ.</p></div>
+          <div><h2 className={styles.workloadTitle} id="workload-title">Нагрузка по семестрам</h2><p>Академические часы основной программы за каждый семестр. Длительность программ может различаться.</p></div>
         </div>
         <div className={styles.workloadLegend}>
           {data.programs.map((program, index) => <span className={styles.legendItem} key={program.external_key}><span className={styles.legendDot} style={{ "--series-color": SERIES_COLORS[index % SERIES_COLORS.length] } as CSSProperties} aria-hidden="true" /><ProgramIdentity program={program} /></span>)}

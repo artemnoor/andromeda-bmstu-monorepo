@@ -241,7 +241,7 @@ describe("comparison domain model", () => {
     ]);
   });
 
-  it("uses the most likely Jev category even when review is requested and preserves invalid taxonomy rows as unclassified", () => {
+  it("uses the released category consistently with the recommendation snapshot and flags review", () => {
     const matchingTaxonomy = taxonomy({
       categories: [
         { category_code: "03", name: "Mathematics", definition: "", ordinal: 3 },
@@ -268,13 +268,13 @@ describe("comparison domain model", () => {
 
     const program = result.programs[0];
     expect(program?.items.map((row) => row.classification?.categoryName ?? null)).toEqual([
-      "Mathematics", "Computer Science", null, null,
+      "Mathematics", "Mathematics", null, null,
     ]);
     expect(program?.categories.map(({ key, name, items }) => [key, name, items.length])).toEqual([
-      ["code:03", "Mathematics", 1],
-      ["code:04", "Computer Science", 1],
+      ["code:03", "Mathematics", 2],
       ["__unclassified__", "Категория не указана", 2],
     ]);
+    expect(program?.items[1]?.classification?.reviewStatus).toBe("needs_review");
     expect(result.taxonomyCategories).toEqual(matchingTaxonomy.categories);
   });
 

@@ -10,12 +10,13 @@ import { loadProgramComparison } from "@/features/comparison/api";
 import { AdmissionExams, AdmissionFreshness, RelatedAdmissionPlaces } from "@/features/catalog/admission-facts";
 import { ENROLLMENT_ROWS, SCORE_ROWS, enrollmentCell, scoreCell } from "@/features/catalog/admission-table-model";
 import { colorFor, formatMetric } from "@/features/comparison/presentation";
-import { safeExternalUrl } from "@/features/catalog/model";
+import { resolveStudyDuration, safeExternalUrl } from "@/features/catalog/model";
 import { publicSourceUrl } from "@/shared/links/public-source-url";
 import { comparisonSelection, useHydrated, useIsCompared } from "@/shared/browser-state/hooks";
 import { getComparisonSnapshot, MAX_COMPARE_PROGRAMS } from "@/shared/browser-state/storage";
 import { showComparisonLimitNotice } from "@/shared/ui/comparison-limit-notice";
 import { ComparisonMorph } from "@/shared/ui/comparison-morph";
+import { DepartmentList } from "@/shared/ui/department-badge";
 import { SITE_ORIGIN } from "@/shared/seo";
 import styles from "@/features/catalog/program-detail.module.css";
 import { NotFoundPage } from "@/shared/ui/not-found-page";
@@ -43,6 +44,9 @@ export async function loader({ request, params }: Route.LoaderArgs) {
 export async function clientLoader({ request, params }: Route.ClientLoaderArgs) {
   return programData(request, params.slug);
 }
+// Prerendered HTML can be older than the active release. Keep it for the first
+// paint and SEO, then re-read the same route data once the browser hydrates.
+clientLoader.hydrate = true as const;
 
 export function meta({ data }: Route.MetaArgs) {
   if (!data) return [{ title: "Программа не найдена — Андромеда" }];
@@ -96,11 +100,17 @@ export default function ProgramDetail({ loaderData }: Route.ComponentProps) {
   const offers = summary?.offers ?? [];
   const source = publicSourceUrl(program.sourceUrl);
   const plan = safeExternalUrl(program.study_plan_url);
+  const verifiedPlan = curriculum?.planSelection.selectedPlan;
+  const planSource = verifiedPlan?.sources?.find((entry) => entry.sha256 && entry.fetched_at);
+  const sourceTime = planSource?.fetched_at ? new Date(planSource.fetched_at) : null;
+  const sourceDate = sourceTime && !Number.isNaN(sourceTime.getTime())
+    ? new Intl.DateTimeFormat("ru-RU", { timeZone: "UTC" }).format(sourceTime) : null;
   const forms = [...new Set(offers.flatMap((offer) => {
     const match = offer.match(/Форма обучения: ([^·;]+)/);
-    return match?.[1] ? [match[1].trim()] : [];
+    return match?.[1] && !/^не указана$/i.test(match[1].trim()) ? [match[1].trim()] : [];
   }))];
   const offeringDurations = [...new Set(offers.filter((offer) => offer.startsWith("Срок обучения: ")).map((offer) => offer.slice("Срок обучения: ".length)))];
+  const studyDuration = resolveStudyDuration(offeringDurations, verifiedPlan?.duration_label, duration);
   const seats = summary?.seats ?? [];
   const seatMax = Math.max(1, ...seats.map((fact) => fact.numericValue ?? 0));
   const semesterMax = Math.max(1, ...(curriculum?.semesters ?? []).map((entry) => entry.hours.value));
@@ -128,16 +138,16 @@ export default function ProgramDetail({ loaderData }: Route.ComponentProps) {
         <p className={styles.eyebrow}>{program.code} <span>МГТУ им. Н. Э. Баумана</span></p>
         <h1>{program.name}</h1>
         <p className={styles.direction}>{program.directionCode} · {program.directionName}</p>
-        {program.description ? <p className={styles.description}>{program.description}</p> : <p className={styles.description}>Описание программы пока не опубликовано.</p>}
-        <div className={styles.departments}>{program.departments.map((department) => <Link key={department.externalKey} to={`/programs?department=${encodeURIComponent(department.code ?? "")}`}><span>{department.code}</span> {department.name}</Link>)}</div>
-        <div className={styles.heroActions}><ComparisonMorph selected={selected} onToggle={toggleComparison} />{plan ? <a href={plan} target="_blank" rel="noopener noreferrer">Учебный план <ArrowUpRight size={15} aria-hidden="true" /></a> : null}{source ? <a href={source} target="_blank" rel="noopener noreferrer">Официальная страница <ArrowUpRight size={15} aria-hidden="true" /></a> : null}</div>
+        <p className={styles.description}>{program.description || program.descriptionNotice || "Описание университета пока не опубликовано."}</p>
+        <div className={styles.departments}>{program.departments.map((department) => <Link key={department.externalKey} to={`/programs?department=${encodeURIComponent(department.code ?? "")}`}><DepartmentList departments={[department]} /></Link>)}</div>
+        <div className={styles.heroActions}><ComparisonMorph selected={selected} onToggle={toggleComparison} />{plan ? <a href={plan} target="_blank" rel="noopener noreferrer">Источник учебного плана <ArrowUpRight size={15} aria-hidden="true" /></a> : null}{source ? <a href={source} target="_blank" rel="noopener noreferrer">Официальная страница <ArrowUpRight size={15} aria-hidden="true" /></a> : null}</div>
         {feedback ? <p role="status">{feedback}</p> : null}
       </header>
 
       <dl className={styles.facts}>
         <div><Wallet aria-hidden="true" /><dt>Стоимость обучения</dt><dd>{tuition.length ? tuition.map((fact, index) => <div key={index}><strong>{fact.value}</strong>{fact.note ? <small>{fact.note}</small> : null}<Source href={fact.sourceUrl} /></div>) : "Не опубликована"}</dd></div>
-        <div><Clock3 aria-hidden="true" /><dt>Срок обучения</dt><dd>{offeringDurations.join(" / ") || duration || "Не указан"}</dd></div>
-        <div><Layers3 aria-hidden="true" /><dt>Форма обучения</dt><dd>{forms.join(" / ") || "Не указана"}</dd></div>
+        <div><Clock3 aria-hidden="true" /><dt>Срок обучения</dt><dd>{studyDuration.value}{studyDuration.note ? <small>{studyDuration.note}{!offeringDurations.length && verifiedPlan?.academic_year ? ` · ${verifiedPlan.academic_year}` : ""}</small> : null}</dd></div>
+        <div><Layers3 aria-hidden="true" /><dt>Форма обучения</dt><dd>{forms.join(" / ") || verifiedPlan?.study_form || "Не указана"}{!forms.length && verifiedPlan?.study_form ? <small>По учебному плану{verifiedPlan.academic_year ? ` · ${verifiedPlan.academic_year}` : ""}</small> : null}</dd></div>
         <div><GraduationCap aria-hidden="true" /><dt>Тип программы</dt><dd>{degree || "Не указан"}</dd></div>
       </dl>
 
@@ -145,8 +155,9 @@ export default function ProgramDetail({ loaderData }: Route.ComponentProps) {
 
       <section id="places" className={styles.section}>
         <AdmissionFreshness year={summary?.year} />
-        <div className={styles.sectionHeading}><span>01 / Поступление</span><h2>Места для поступления{summary?.year ? ` · ${summary.year}` : ""}</h2><p>{summary?.seatScope || "План приёма по опубликованным данным университета."}</p></div>
+        <div className={styles.sectionHeading}><h2>Места для поступления{summary?.year ? ` · ${summary.year}` : ""}</h2></div>
         <div className={styles.panel}>
+          {summary?.seatScope && !summary.seatNote ? <p className={styles.note}>{summary.seatScope === "предложение приёма, связанное с программой" ? "Места по строке приёмного плана этой программы." : `Область приёмного плана: ${summary.seatScope}.`}</p> : null}
           {seats.length ? seats.map((fact, index) => <div className={styles.seatRow} key={index}>
             <div className={styles.rowHeading}><h3>{fact.label}</h3><strong>{fact.value === "—" ? "Не подтверждено" : fact.value}</strong></div>
             {fact.numericValue != null ? <div className={styles.segmented} aria-hidden="true">{Array.from({ length: 30 }, (_, cell) => <span key={cell} style={{ opacity: (cell + 1) / 30 <= fact.numericValue! / seatMax ? 1 : .12 }} />)}</div> : null}
@@ -154,16 +165,16 @@ export default function ProgramDetail({ loaderData }: Route.ComponentProps) {
           </div>) : <p className={styles.note}>{summary ? "План приёма не опубликован в доступных данных." : "Не удалось загрузить условия поступления."}</p>}
           {summary?.seatNote ? <p className={styles.note}>{summary.seatNote}</p> : null}
           <RelatedAdmissionPlaces summary={summary} />
-          {summary && (summary.quotas.length > 0 || summary.directionQuotas.length > 0) ? <details className={styles.quotaDetails}><summary>Квоты и область действия данных</summary>{[...summary.quotas, ...summary.directionQuotas].map((quota, index) => <div key={index} className={styles.quota}><strong>{quota.label} · {quota.value}</strong><p>{quota.scope}</p><Source href={quota.sourceUrl} /></div>)}{summary.quotaNote ? <p className={styles.note}>{summary.quotaNote}</p> : null}</details> : null}
+          {summary && (summary.quotas.length > 0 || summary.directionQuotas.length > 0) ? <details className={styles.quotaDetails}><summary>Квоты и целевые места</summary>{summary.quotas.map((quota, index) => <div key={index} className={styles.quota}><strong>{quota.label} · {quota.value}</strong><p>{quota.scope}</p><Source href={quota.sourceUrl} /></div>)}{summary.quotaNote ? <p className={styles.note}>{summary.quotaNote}</p> : null}{summary.directionQuotas.length ? <details className={styles.quotaDetails}><summary>Заказчики по всему направлению · {summary.directionQuotas.length}</summary><p className={styles.note}>Эти строки относятся ко всему направлению; их нельзя складывать между карточками программ.</p>{summary.directionQuotas.map((quota, index) => <div key={index} className={styles.quota}><strong>{quota.label} · {quota.value}</strong><p>{quota.scope}</p><Source href={quota.sourceUrl} /></div>)}</details> : null}</details> : null}
         </div>
-        {summary?.year ? <section className={`${styles.panel} ${styles.enrollment}`} aria-labelledby="enrollment-title"><h3 id="enrollment-title" className={styles.panelTitle}>Зачислено на всё направление · {summary.year}</h3><p className={styles.note}>Это результаты приказов о зачислении, включая все профили направления. Это не план мест отдельной программы. Квоты входят в бюджетный итог.</p><div className={styles.enrollmentGrid}>{ENROLLMENT_ROWS.map((row) => {
+        {summary?.year ? <section className={`${styles.panel} ${styles.enrollment}`} aria-labelledby="enrollment-title"><h3 id="enrollment-title" className={styles.panelTitle}>Зачислено на всё направление · {summary.year}</h3><p className={styles.note}>Данные относятся ко всем профилям направления. Целевая, особая и отдельная квоты входят в бюджетный итог.</p><div className={styles.enrollmentGrid}>{ENROLLMENT_ROWS.map((row) => {
           const cell = enrollmentCell(summary, summary.year!, row);
           return <div key={row.key}><span>{row.label}</span><strong>{cell.value}</strong>{cell.sourceUrls.map((href) => <Source key={href} href={href} />)}</div>;
         })}</div></section> : null}
       </section>
 
       <section id="admission" className={styles.section}>
-        <div className={styles.sectionHeading}><span>02 / Условия</span><h2>Приёмная кампания</h2><p>Вступительные испытания и опубликованные результаты за {summary?.year ?? "доступный год"}.</p></div>
+        <div className={styles.sectionHeading}><h2>Приёмная кампания</h2><p>Вступительные испытания и опубликованные результаты за {summary?.year ?? "доступный год"}.</p></div>
         <div className={styles.admissionGrid}>
           <div className={styles.panel}><h3 className={styles.panelTitle}>Вступительные испытания</h3><AdmissionExams summary={summary} /></div>
           <div className={styles.panel}><h3 className={styles.panelTitle}>Проходные баллы{summary?.year ? ` · ${summary.year}` : ""}</h3>
@@ -178,8 +189,10 @@ export default function ProgramDetail({ loaderData }: Route.ComponentProps) {
       </section>
 
       <section id="workload" className={styles.section}>
-        <div className={styles.sectionHeading}><span>03 / Учебный план</span><h2>Что предстоит изучать</h2><p>Распределение часов по предметным категориям и семестрам.</p></div>
+        <div className={styles.sectionHeading}><h2>Что предстоит изучать</h2></div>
+        {verifiedPlan ? <p className={styles.note}>Учебный план{verifiedPlan.academic_year ? ` · ${verifiedPlan.academic_year}` : ""}{sourceDate ? `; источник получен ${sourceDate}` : ""}. Дата последней содержательной проверки документа отдельно не указана.</p> : null}
         {curriculum?.items.length ? <>
+          <p className={styles.note}>Предметные категории определены автоматически по названиям дисциплин; некоторые назначения требуют проверки. Часы факультативов и физкультуры без зачётных единиц показаны отдельно.</p>
           <div className={styles.studyStats}><div><strong>{formatMetric(curriculum.total.hours, "ч.")}</strong><span>академических часов основной программы</span></div><div><strong>{curriculum.items.length}</strong><span>позиций основной программы</span></div><div><strong>{formatMetric(curriculum.total.credits, "з.е.")}</strong><span>трудоёмкость основной программы</span></div></div>
           <div className={`${styles.panel} ${styles.categoryLayout}`}>
             <div className={styles.donutColumn}><div className={styles.donut}><ProgramDonut categories={categories} total={total} activeKey={categoryKey} onSelect={selectCategory} /><div className={styles.donutCenter} aria-live="polite"><strong>{active && total > 0 ? `${number(active.hours.value / total * 100)}%` : formatMetric(curriculum.total.hours, "ч.")}</strong><span>{active?.name ?? "Объём учебного плана"}</span></div></div><p className={styles.note}>Нажмите на сектор круга или категорию в списке, чтобы увидеть её предметы ниже.</p></div>
@@ -191,15 +204,15 @@ export default function ProgramDetail({ loaderData }: Route.ComponentProps) {
       </section>
 
         {curriculum?.additionalItems?.length ? <section className={styles.section}>
-          <div className={styles.sectionHeading}><h2>Дополнительные дисциплины</h2><p>Факультативы и физкультура без зачётных единиц показаны отдельно. Они не входят в основную нагрузку на диаграммах и не влияют на профиль профессиональных интересов.</p></div>
+          <div className={styles.sectionHeading}><h2>Дополнительные дисциплины</h2><p>Факультативы и физкультура без зачётных единиц показаны отдельно. Они не входят в основную нагрузку на диаграммах и не влияют на профиль профессиональных интересов. Часы приведены по учебному плану; состав и возможность выбора факультативов уточняйте в университете.</p></div>
           <div className={styles.panel}><ul className={styles.subjects}>{curriculum.additionalItems.map((item) => <li key={item.externalKey}><div><h3>{item.displayName}</h3><p>{item.semester ? `${item.semester} семестр` : "Распределение по семестрам не указано"}{item.generalCategory ? ` · ${item.generalCategory}` : " · Факультатив"}</p></div><div className={styles.subjectMetrics}><strong>{item.hours === null ? "Часы не указаны" : `${number(item.hours)} ч.`}</strong><span>{item.credits === null ? "Без з.е." : `${number(item.credits)} з.е.`}</span></div></li>)}</ul></div>
         </section> : null}
         <section id="subjects" className={styles.section}>
-        <div className={styles.sectionHeading}><span>04 / Дисциплины</span><h2>Содержание программы</h2><p>Предметы, часы, зачётные единицы и формы контроля.</p></div>
+        <div className={styles.sectionHeading}><h2>Содержание программы</h2></div>
         {curriculum?.items.length ? <div className={styles.panel}>
           <div className={styles.filters}><label><span>Найти предмет</span><input type="search" placeholder="Название дисциплины" value={subjectQuery} onChange={(event) => setSubjectQuery(event.target.value)} /></label><label><span>Семестр</span><select aria-label="Семестр" value={semester} onChange={(event) => setSemester(event.target.value)}><option value="all">Все семестры</option>{curriculum.semesters.map((entry) => <option key={entry.key} value={entry.key}>{entry.semester !== null ? `${entry.semester} семестр` : "Без семестра"}</option>)}</select></label></div>
           <div className={styles.listHeading}><p role="status">Найдено позиций: {items.length}{active ? ` · ${active.name}` : ""}</p>{active ? <button type="button" className={styles.reset} onClick={() => setCategoryKey(null)}>Сбросить категорию ×</button> : null}</div>
-          <ul className={styles.subjects}>{items.slice(0, visibleCount).map((item) => <li key={item.externalKey}><div><h3>{item.displayName}</h3><p>{item.semester !== null ? `${item.semester} семестр` : "Семестр не указан"}{item.generalCategory ? ` · ${item.generalCategory}` : item.classification ? ` · ${item.classification.categoryName}` : " · Категория не определена"}</p></div><div className={styles.subjectMetrics}><strong>{item.hours !== null ? `${number(item.hours)} ч.` : "Часы не указаны"}</strong><span>{item.credits !== null ? `${number(item.credits)} з.е.` : "З.е. не указаны"}</span><span>{item.assessmentType || "Контроль не указан"}</span></div></li>)}</ul>
+          <ul className={styles.subjects}>{items.slice(0, visibleCount).map((item) => <li key={item.externalKey}><div><h3>{item.displayName}</h3><p>{item.semester !== null ? `${item.semester} семестр` : "Семестр не указан"}{item.generalCategory ? ` · ${item.generalCategory}` : item.classification ? ` · ${item.classification.categoryName}${item.classification.reviewStatus === "needs_review" ? " · требуется проверка" : ""}` : " · Категория не определена"}</p></div><div className={styles.subjectMetrics}><strong>{item.hours !== null ? `${number(item.hours)} ч.` : "Часы не указаны"}</strong><span>{item.credits !== null ? `${number(item.credits)} з.е.` : "З.е. не указаны"}</span><span>{item.assessmentType || "Контроль не указан"}</span></div></li>)}</ul>
           {items.length > visibleCount ? <button type="button" className={styles.showMore} onClick={() => setVisibleCount((count) => count + 30)}>Показать ещё 30 · осталось {items.length - visibleCount}</button> : null}
           {!items.length ? <p className={styles.note}>Предметов с такими условиями нет. Измените запрос или фильтры.</p> : null}
         </div> : <p className={styles.note}>Дисциплины появятся после публикации подтверждённого учебного плана.</p>}

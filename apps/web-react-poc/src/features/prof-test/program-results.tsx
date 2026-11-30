@@ -5,17 +5,21 @@ import type { ProfTestData } from "./api";
 import type { RankedCareerProfile } from "./model";
 import { matchesProgramSearch } from "./presentation";
 import { ComparisonMorph } from "@/shared/ui/comparison-morph";
+import { DepartmentList } from "@/shared/ui/department-badge";
 import { programPath } from "@/features/catalog/program-path";
+import { programDepartments } from "@/features/catalog/program-identity";
 import styles from "./prof-test.module.css";
 
 const PAGE_SIZE = 12;
 
-export function ProgramResults({ data, ranked, hasSignal, comparisonKeys, onToggleComparison }: {
+export function ProgramResults({ data, ranked, hasSignal, comparisonKeys, onToggleComparison, heading = "Посмотри остальные программы", description }: {
   readonly data: ProfTestData;
   readonly ranked: readonly RankedCareerProfile[];
   readonly hasSignal: boolean;
   readonly comparisonKeys: readonly string[];
   readonly onToggleComparison: (key: string, selected: boolean) => boolean | void;
+  readonly heading?: string;
+  readonly description?: string;
 }) {
   const [query, setQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
@@ -36,8 +40,8 @@ export function ProgramResults({ data, ranked, hasSignal, comparisonKeys, onTogg
   return (
     <section className={styles.allResults} aria-labelledby="all-results-title">
       <header className={styles.questionHeading}>
-        <h3 id="all-results-title">Посмотри остальные программы</h3>
-        <p>Здесь доступны все программы каталога. {hasSignal ? "Программы с учебным планом расположены по совпадению с ответами." : "Без выраженных предпочтений персональный порядок не рассчитывается."} Можно найти конкретное направление, код или кафедру.</p>
+        <h3 id="all-results-title">{heading}</h3>
+        <p>{description ?? <>Здесь доступны все программы каталога. {hasSignal ? "Программы с учебным планом расположены по совпадению с ответами." : "Без выраженных предпочтений персональный порядок не рассчитывается."} Можно найти конкретное направление, код или кафедру.</>}</p>
       </header>
       <label className={styles.searchLabel} htmlFor="prof-program-search">Найти программу в результатах</label>
       <input
@@ -57,7 +61,7 @@ export function ProgramResults({ data, ranked, hasSignal, comparisonKeys, onTogg
             return (
               <li className={styles.programRow} key={program.external_key}>
                 <div className={styles.programRowCopy}>
-                  <span>{program.code}{program.departmentCode ? ` · ${program.departmentCode}` : ""}</span>
+                  <span>{program.code} <DepartmentList departments={programDepartments(program)} /></span>
                   <Link viewTransition data-program-result-link to={programPath(program)}>{program.name || "Образовательная программа"}</Link>
                   {program.directionName ? <small>{program.directionName}</small> : null}
                 </div>
@@ -74,7 +78,7 @@ export function ProgramResults({ data, ranked, hasSignal, comparisonKeys, onTogg
           <summary>Без подтверждённого учебного плана · {unavailable.length}</summary>
           <p>Эти программы есть в каталоге, но для них пока нет доступного подтверждённого плана. Оценить совпадение по содержанию нельзя. Открой карточку, чтобы посмотреть опубликованные сведения.</p>
           <ul className={styles.programList} aria-label="Программы без оценки">
-            {unavailable.map((program) => <li className={styles.programRow} key={program.external_key}><div className={styles.programRowCopy}><span>{program.code}</span><Link viewTransition to={programPath(program)}>{program.name || "Образовательная программа"}</Link></div><span className={styles.programRowScore}>Без оценки</span></li>)}
+            {unavailable.map((program) => <li className={styles.programRow} key={program.external_key}><div className={styles.programRowCopy}><span>{program.code} <DepartmentList departments={programDepartments(program)} /></span><Link viewTransition to={programPath(program)}>{program.name || "Образовательная программа"}</Link></div><span className={styles.programRowScore}>Без оценки</span></li>)}
           </ul>
         </details>
       ) : null}

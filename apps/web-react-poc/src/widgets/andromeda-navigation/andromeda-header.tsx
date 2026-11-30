@@ -102,10 +102,8 @@ export function AndromedaHeader({ onOpenChange }: { onOpenChange?: (open: boolea
   return (
     <div className={`${styles.headerRoot} ${isOpen ? styles.menuOpen : ""} ${isScrolled ? styles.headerScrolled : ""}`}>
       <header ref={siteHeaderRef} className={styles.siteHeader} aria-hidden="true" />
-      <Link viewTransition className={styles.brandLockup} to="/" aria-label="Андромеда и МГТУ имени Баумана — главная" inert={isOpen} onClick={() => closeMenu(false)}>
+      <Link viewTransition className={styles.brandLockup} to="/" aria-label="Андромеда — главная" inert={isOpen} onClick={() => closeMenu(false)}>
         <img className={styles.andromedaMark} src="/assets/andromeda-symbol.webp" alt="" width="384" height="256" />
-        <span className={styles.brandSeparator} aria-hidden="true">×</span>
-        <img className={styles.bmstuMark} src="/assets/bmstu-seal.png" alt="" width="116" height="140" />
       </Link>
       <div className={styles.comparisonControl} inert={isOpen}><ComparisonIndicator /></div>
         <button
@@ -139,15 +137,16 @@ export function AndromedaHeader({ onOpenChange }: { onOpenChange?: (open: boolea
         {isOpen && (
           <button
             ref={closeButtonRef}
-            className={styles.menuButton}
+            className={`${styles.menuButton} ${styles.closeButton}`}
             type="button"
             aria-label="Закрыть меню"
             aria-expanded="true"
             aria-controls="andromeda-react-menu"
             onClick={() => closeMenu()}
           >
-            <span />
-            <span />
+            <svg className={styles.closeIcon} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false">
+              <path d="m6 6 12 12M18 6 6 18" />
+            </svg>
           </button>
         )}
         <aside className={styles.menuPanel}>

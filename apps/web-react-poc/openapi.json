@@ -2621,6 +2621,444 @@
         "title": "PlaceQuotaRecord",
         "type": "object"
       },
+      "ProfTestActivityPreference": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "pattern": "^(lecture_hours|practice_hours|lab_hours|self_study_hours|__no_activity_preference__|)$",
+            "title": "Key",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title"
+        ],
+        "title": "ProfTestActivityPreference",
+        "type": "object"
+      },
+      "ProfTestAnswerPair": {
+        "additionalProperties": false,
+        "properties": {
+          "left": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+            "title": "Left",
+            "type": "string"
+          },
+          "right": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+            "title": "Right",
+            "type": "string"
+          },
+          "value": {
+            "maximum": 2.0,
+            "minimum": -2.0,
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "left",
+          "right",
+          "value"
+        ],
+        "title": "ProfTestAnswerPair",
+        "type": "object"
+      },
+      "ProfTestDepartment": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 0,
+                "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 0,
+                "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "ProfTestDepartment",
+        "type": "object"
+      },
+      "ProfTestOtherProgram": {
+        "additionalProperties": false,
+        "description": "Compact remaining ranked entry; no duplicated card payload.",
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "programKey": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+            "title": "Programkey",
+            "type": "string"
+          },
+          "score": {
+            "ge": 0,
+            "le": 100,
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "programKey",
+          "code",
+          "name",
+          "score"
+        ],
+        "title": "ProfTestOtherProgram",
+        "type": "object"
+      },
+      "ProfTestPreferenceItem": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title"
+        ],
+        "title": "ProfTestPreferenceItem",
+        "type": "object"
+      },
+      "ProfTestPreferences": {
+        "additionalProperties": false,
+        "properties": {
+          "activity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfTestActivityPreference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avoid": {
+            "items": {
+              "$ref": "#/components/schemas/ProfTestPreferenceItem"
+            },
+            "maxItems": 3,
+            "title": "Avoid",
+            "type": "array"
+          },
+          "interests": {
+            "items": {
+              "$ref": "#/components/schemas/ProfTestPreferenceItem"
+            },
+            "maxItems": 5,
+            "title": "Interests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "interests",
+          "activity",
+          "avoid"
+        ],
+        "title": "ProfTestPreferences",
+        "type": "object"
+      },
+      "ProfTestReason": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "share": {
+            "ge": 0,
+            "le": 1,
+            "title": "Share",
+            "type": "number"
+          },
+          "title": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "share"
+        ],
+        "title": "ProfTestReason",
+        "type": "object"
+      },
+      "ProfTestRecommendation": {
+        "additionalProperties": false,
+        "properties": {
+          "activityShare": {
+            "anyOf": [
+              {
+                "ge": 0,
+                "le": 1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activityshare"
+          },
+          "alternative": {
+            "title": "Alternative",
+            "type": "boolean"
+          },
+          "avoids": {
+            "items": {
+              "$ref": "#/components/schemas/ProfTestReason"
+            },
+            "maxItems": 3,
+            "title": "Avoids",
+            "type": "array"
+          },
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+            "title": "Code",
+            "type": "string"
+          },
+          "departments": {
+            "items": {
+              "$ref": "#/components/schemas/ProfTestDepartment"
+            },
+            "maxItems": 4,
+            "title": "Departments",
+            "type": "array"
+          },
+          "directionName": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Directionname"
+          },
+          "name": {
+            "maxLength": 300,
+            "minLength": 1,
+            "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+            "title": "Name",
+            "type": "string"
+          },
+          "programKey": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+            "title": "Programkey",
+            "type": "string"
+          },
+          "rank": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rank",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ProfTestReason"
+            },
+            "maxItems": 3,
+            "title": "Reasons",
+            "type": "array"
+          },
+          "reviewRows": {
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Reviewrows",
+            "type": "integer"
+          },
+          "score": {
+            "ge": 0,
+            "le": 100,
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "alternative",
+          "programKey",
+          "code",
+          "name",
+          "departments",
+          "score",
+          "reasons",
+          "avoids",
+          "reviewRows"
+        ],
+        "title": "ProfTestRecommendation",
+        "type": "object"
+      },
+      "ProfTestResultAnswers": {
+        "additionalProperties": false,
+        "properties": {
+          "activity": {
+            "pattern": "^(lecture_hours|practice_hours|lab_hours|self_study_hours|__no_activity_preference__|)$",
+            "title": "Activity",
+            "type": "string"
+          },
+          "avoid": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Avoid",
+            "type": "array"
+          },
+          "comparisons": {
+            "items": {
+              "$ref": "#/components/schemas/ProfTestAnswerPair"
+            },
+            "maxItems": 4,
+            "title": "Comparisons",
+            "type": "array"
+          },
+          "interests": {
+            "items": {
+              "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Interests",
+            "type": "array"
+          }
+        },
+        "required": [
+          "interests",
+          "activity",
+          "avoid",
+          "comparisons"
+        ],
+        "title": "ProfTestResultAnswers",
+        "type": "object"
+      },
+      "ProfTestResultSnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "$ref": "#/components/schemas/ProfTestResultAnswers"
+          },
+          "otherPrograms": {
+            "items": {
+              "$ref": "#/components/schemas/ProfTestOtherProgram"
+            },
+            "maxItems": 200,
+            "title": "Otherprograms",
+            "type": "array"
+          },
+          "preferences": {
+            "$ref": "#/components/schemas/ProfTestPreferences"
+          },
+          "programCount": {
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Programcount",
+            "type": "integer"
+          },
+          "rankedProgramCount": {
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Rankedprogramcount",
+            "type": "integer"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/ProfTestRecommendation"
+            },
+            "maxItems": 5,
+            "title": "Recommendations",
+            "type": "array"
+          },
+          "releaseKey": {
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+            "title": "Releasekey",
+            "type": "string"
+          },
+          "schemaVersion": {
+            "const": 1,
+            "title": "Schemaversion",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "releaseKey",
+          "answers",
+          "preferences",
+          "recommendations",
+          "otherPrograms",
+          "rankedProgramCount",
+          "programCount"
+        ],
+        "title": "ProfTestResultSnapshot",
+        "type": "object"
+      },
       "ReleaseMetadataRecord": {
         "additionalProperties": false,
         "properties": {
@@ -2965,6 +3403,37 @@
           "root"
         ],
         "title": "RequirementTreeRecord",
+        "type": "object"
+      },
+      "ResolveResultResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/ProfTestResultSnapshot"
+          }
+        },
+        "required": [
+          "snapshot"
+        ],
+        "title": "ResolveResultResponse",
+        "type": "object"
+      },
+      "SaveResultResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "created",
+              "existing"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "SaveResultResponse",
         "type": "object"
       },
       "SourceEvidenceReference": {
@@ -3777,7 +4246,7 @@
     }
   },
   "info": {
-    "description": "All academic reads are scoped to one PostgreSQL active release per request. This API has no proposal, review, or publication write endpoints.",
+    "description": "All academic reads are scoped to one PostgreSQL active release per request. This API has no proposal, review, or publication write endpoints. The opt-in career-test result endpoints store only opaque-token snapshots.",
     "summary": "Read-only view of one active, immutable academic data release.",
     "title": "Andromeda Academic Data API",
     "version": "1.0.0"
@@ -4683,6 +5152,555 @@
           }
         },
         "summary": "Place Quotas"
+      }
+    },
+    "/api/v1/prof-test/results": {
+      "post": {
+        "operationId": "save_prof_test_result_api_v1_prof_test_results_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "snapshot": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "answers": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "activity": {
+                            "pattern": "^(lecture_hours|practice_hours|lab_hours|self_study_hours|__no_activity_preference__|)$",
+                            "title": "Activity",
+                            "type": "string"
+                          },
+                          "avoid": {
+                            "items": {
+                              "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+                              "type": "string"
+                            },
+                            "maxItems": 3,
+                            "title": "Avoid",
+                            "type": "array"
+                          },
+                          "comparisons": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "left": {
+                                  "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+                                  "title": "Left",
+                                  "type": "string"
+                                },
+                                "right": {
+                                  "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+                                  "title": "Right",
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "maximum": 2.0,
+                                  "minimum": -2.0,
+                                  "title": "Value",
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "left",
+                                "right",
+                                "value"
+                              ],
+                              "title": "ProfTestAnswerPair",
+                              "type": "object"
+                            },
+                            "maxItems": 4,
+                            "title": "Comparisons",
+                            "type": "array"
+                          },
+                          "interests": {
+                            "items": {
+                              "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+                              "type": "string"
+                            },
+                            "maxItems": 5,
+                            "title": "Interests",
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "interests",
+                          "activity",
+                          "avoid",
+                          "comparisons"
+                        ],
+                        "title": "ProfTestResultAnswers",
+                        "type": "object"
+                      },
+                      "otherPrograms": {
+                        "items": {
+                          "additionalProperties": false,
+                          "description": "Compact remaining ranked entry; no duplicated card payload.",
+                          "properties": {
+                            "code": {
+                              "maxLength": 64,
+                              "minLength": 1,
+                              "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                              "title": "Code",
+                              "type": "string"
+                            },
+                            "name": {
+                              "maxLength": 300,
+                              "minLength": 1,
+                              "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                              "title": "Name",
+                              "type": "string"
+                            },
+                            "programKey": {
+                              "maxLength": 128,
+                              "minLength": 1,
+                              "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                              "title": "Programkey",
+                              "type": "string"
+                            },
+                            "score": {
+                              "ge": 0,
+                              "le": 100,
+                              "title": "Score",
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "programKey",
+                            "code",
+                            "name",
+                            "score"
+                          ],
+                          "title": "ProfTestOtherProgram",
+                          "type": "object"
+                        },
+                        "maxItems": 200,
+                        "title": "Otherprograms",
+                        "type": "array"
+                      },
+                      "preferences": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "activity": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "key": {
+                                    "pattern": "^(lecture_hours|practice_hours|lab_hours|self_study_hours|__no_activity_preference__|)$",
+                                    "title": "Key",
+                                    "type": "string"
+                                  },
+                                  "title": {
+                                    "maxLength": 160,
+                                    "minLength": 1,
+                                    "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                                    "title": "Title",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "key",
+                                  "title"
+                                ],
+                                "title": "ProfTestActivityPreference",
+                                "type": "object"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "avoid": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "code": {
+                                  "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+                                  "title": "Code",
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "maxLength": 160,
+                                  "minLength": 1,
+                                  "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                                  "title": "Title",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "title"
+                              ],
+                              "title": "ProfTestPreferenceItem",
+                              "type": "object"
+                            },
+                            "maxItems": 3,
+                            "title": "Avoid",
+                            "type": "array"
+                          },
+                          "interests": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "code": {
+                                  "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+                                  "title": "Code",
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "maxLength": 160,
+                                  "minLength": 1,
+                                  "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                                  "title": "Title",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "code",
+                                "title"
+                              ],
+                              "title": "ProfTestPreferenceItem",
+                              "type": "object"
+                            },
+                            "maxItems": 5,
+                            "title": "Interests",
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "interests",
+                          "activity",
+                          "avoid"
+                        ],
+                        "title": "ProfTestPreferences",
+                        "type": "object"
+                      },
+                      "programCount": {
+                        "maximum": 100000.0,
+                        "minimum": 0.0,
+                        "title": "Programcount",
+                        "type": "integer"
+                      },
+                      "rankedProgramCount": {
+                        "maximum": 100000.0,
+                        "minimum": 0.0,
+                        "title": "Rankedprogramcount",
+                        "type": "integer"
+                      },
+                      "recommendations": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "activityShare": {
+                              "anyOf": [
+                                {
+                                  "ge": 0,
+                                  "le": 1,
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Activityshare"
+                            },
+                            "alternative": {
+                              "title": "Alternative",
+                              "type": "boolean"
+                            },
+                            "avoids": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "code": {
+                                    "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+                                    "title": "Code",
+                                    "type": "string"
+                                  },
+                                  "share": {
+                                    "ge": 0,
+                                    "le": 1,
+                                    "title": "Share",
+                                    "type": "number"
+                                  },
+                                  "title": {
+                                    "maxLength": 160,
+                                    "minLength": 1,
+                                    "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                                    "title": "Title",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "title",
+                                  "share"
+                                ],
+                                "title": "ProfTestReason",
+                                "type": "object"
+                              },
+                              "maxItems": 3,
+                              "title": "Avoids",
+                              "type": "array"
+                            },
+                            "code": {
+                              "maxLength": 64,
+                              "minLength": 1,
+                              "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                              "title": "Code",
+                              "type": "string"
+                            },
+                            "departments": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "code": {
+                                    "anyOf": [
+                                      {
+                                        "maxLength": 32,
+                                        "minLength": 0,
+                                        "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "title": "Code"
+                                  },
+                                  "name": {
+                                    "anyOf": [
+                                      {
+                                        "maxLength": 200,
+                                        "minLength": 0,
+                                        "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                                        "type": "string"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "title": "Name"
+                                  }
+                                },
+                                "title": "ProfTestDepartment",
+                                "type": "object"
+                              },
+                              "maxItems": 4,
+                              "title": "Departments",
+                              "type": "array"
+                            },
+                            "directionName": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 300,
+                                  "minLength": 1,
+                                  "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "title": "Directionname"
+                            },
+                            "name": {
+                              "maxLength": 300,
+                              "minLength": 1,
+                              "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                              "title": "Name",
+                              "type": "string"
+                            },
+                            "programKey": {
+                              "maxLength": 128,
+                              "minLength": 1,
+                              "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                              "title": "Programkey",
+                              "type": "string"
+                            },
+                            "rank": {
+                              "maximum": 5.0,
+                              "minimum": 1.0,
+                              "title": "Rank",
+                              "type": "integer"
+                            },
+                            "reasons": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "code": {
+                                    "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+                                    "title": "Code",
+                                    "type": "string"
+                                  },
+                                  "share": {
+                                    "ge": 0,
+                                    "le": 1,
+                                    "title": "Share",
+                                    "type": "number"
+                                  },
+                                  "title": {
+                                    "maxLength": 160,
+                                    "minLength": 1,
+                                    "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                                    "title": "Title",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "code",
+                                  "title",
+                                  "share"
+                                ],
+                                "title": "ProfTestReason",
+                                "type": "object"
+                              },
+                              "maxItems": 3,
+                              "title": "Reasons",
+                              "type": "array"
+                            },
+                            "reviewRows": {
+                              "maximum": 10000.0,
+                              "minimum": 0.0,
+                              "title": "Reviewrows",
+                              "type": "integer"
+                            },
+                            "score": {
+                              "ge": 0,
+                              "le": 100,
+                              "title": "Score",
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "rank",
+                            "alternative",
+                            "programKey",
+                            "code",
+                            "name",
+                            "departments",
+                            "score",
+                            "reasons",
+                            "avoids",
+                            "reviewRows"
+                          ],
+                          "title": "ProfTestRecommendation",
+                          "type": "object"
+                        },
+                        "maxItems": 5,
+                        "title": "Recommendations",
+                        "type": "array"
+                      },
+                      "releaseKey": {
+                        "maxLength": 512,
+                        "minLength": 1,
+                        "pattern": "^[^<>\\x00-\\x1f\\x7f]*$",
+                        "title": "Releasekey",
+                        "type": "string"
+                      },
+                      "schemaVersion": {
+                        "const": 1,
+                        "title": "Schemaversion",
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "schemaVersion",
+                      "releaseKey",
+                      "answers",
+                      "preferences",
+                      "recommendations",
+                      "otherPrograms",
+                      "rankedProgramCount",
+                      "programCount"
+                    ],
+                    "title": "ProfTestResultSnapshot",
+                    "type": "object"
+                  },
+                  "token": {
+                    "maxLength": 43,
+                    "minLength": 43,
+                    "pattern": "^[A-Za-z0-9_-]{43}$",
+                    "title": "Token",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token",
+                  "snapshot"
+                ],
+                "title": "ProfTestResultCreate",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaveResultResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Save Prof Test Result",
+        "tags": [
+          "prof-test results"
+        ]
+      }
+    },
+    "/api/v1/prof-test/results/resolve": {
+      "post": {
+        "operationId": "resolve_prof_test_result_api_v1_prof_test_results_resolve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "token": {
+                    "maxLength": 43,
+                    "minLength": 43,
+                    "pattern": "^[A-Za-z0-9_-]{43}$",
+                    "title": "Token",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "title": "ProfTestResultTokenRequest",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolveResultResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Resolve Prof Test Result",
+        "tags": [
+          "prof-test results"
+        ]
       }
     },
     "/api/v1/programs": {

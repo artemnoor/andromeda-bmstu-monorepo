@@ -10,7 +10,8 @@ import { comparisonSelection } from "@/shared/browser-state/hooks";
 import { loadProgramComparison, type ComparisonOverview, type ComparisonSelection, type LoadedProgramComparison } from "@/features/comparison/api";
 import type { ProgramComparisonModel } from "@/features/comparison/model";
 import { AdmissionEnrollmentTable, AdmissionExams, AdmissionScoreTable, AdmissionPlacesTable, ProgramEducationTable, AdmissionFreshness } from "@/features/catalog/admission-facts";
-import { ProgramIdentity, programDepartment } from "@/features/catalog/program-identity";
+import { ProgramIdentity } from "@/features/catalog/program-identity";
+import { DepartmentList } from "@/shared/ui/department-badge";
 import admissionStyles from "@/features/catalog/admission-facts.module.css";
 import { AcademicReleaseMismatchError } from "@/shared/api/client";
 import { CategoryChart, buildComparisonCategories, percentage, classificationIsComplete, type ComparisonCategory } from "@/features/comparison/category-chart";
@@ -98,7 +99,6 @@ function SelectionCards({
       <div className={styles.selectionHead}>
         <div>
           <h2 id="selection-title">Выбранные программы</h2>
-          <p className={styles.selectionCount}>{selectedKeys.length} из 3 можно сравнить одновременно</p>
         </div>
         <div className={styles.selectionActions}>
           <Link viewTransition className={styles.button} to="/programs">Изменить выбор</Link>
@@ -114,7 +114,7 @@ function SelectionCards({
             <div className={styles.selectionCopy}>
               <span>{program.code || "Код не указан"}</span>
               <strong>{program.name || "Название не указано"}</strong>
-              <p className={styles.selectionDepartment}>{programDepartment(program)}</p>
+              <p className={styles.selectionDepartment}><DepartmentList departments={program.departments} /></p>
             </div>
             <button className={styles.removeButton} type="button" aria-label={`Убрать программу ${program.code} из сравнения`} onClick={() => removeProgram(program.external_key, program.code)}>×</button>
           </article>
@@ -181,7 +181,6 @@ function CategoryComparison({ data }: { data: LoadedProgramComparison }) {
       .reduce((sum, workload) => sum + workload.hours.value, 0);
     return aggregate(right) - aggregate(left) || left.name.localeCompare(right.name, "ru");
   }), [categories]);
-  const taxonomyCategoryCount = data.curriculum.taxonomyCategories.length;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -196,8 +195,7 @@ function CategoryComparison({ data }: { data: LoadedProgramComparison }) {
         <header className={styles.categoryHead}>
           <div>
             <h2 className={styles.categoryTitle} id="category-title">Куда уходит учебное время</h2>
-            <p className={styles.categoryCopy}>Сектора показывают долю учебных часов в каждой предметной категории.</p>
-            <span className={styles.categoryCount}>В классификаторе: {new Intl.NumberFormat("ru-RU").format(taxonomyCategoryCount)} категорий</span>
+            <p className={styles.categoryCopy}>Категории определены автоматически; часть назначений требует проверки. Доли рассчитаны по часам основной программы.</p>
           </div>
         </header>
         {data.taxonomyUnavailable ? <p className={styles.warning}>Для этих классификаций не удалось подтвердить одну версию таксономии. Дисциплины сохранены в таблице, но сравнимые категории не рассчитываются.</p> : null}
@@ -208,7 +206,7 @@ function CategoryComparison({ data }: { data: LoadedProgramComparison }) {
               program={program}
               programCode={data.programs.find((candidate) => candidate.external_key === program.programKey)?.code ?? ""}
               programName={data.programs.find((candidate) => candidate.external_key === program.programKey)?.name ?? "Программа"}
-              department={(() => { const selected = data.programs.find((candidate) => candidate.external_key === program.programKey); return selected ? programDepartment(selected) : "Кафедра не подтверждена"; })()}
+              departments={(() => { const selected = data.programs.find((candidate) => candidate.external_key === program.programKey); return selected?.departments ?? []; })()}
               programIndex={index}
               categories={categories}
               activeKey={selectedCategoryKey}
@@ -221,7 +219,6 @@ function CategoryComparison({ data }: { data: LoadedProgramComparison }) {
           <div className={styles.categorySharedHead}>
             <div>
               <h3 className={styles.categorySharedTitle} id="category-shared-title">Одна категория — один цвет</h3>
-              <p className={styles.categorySharedCopy}>Нажмите на категорию, чтобы выделить её на всех диаграммах и сравнить дисциплины.</p>
             </div>
           </div>
           <div className={styles.categorySharedGrid}>
@@ -301,7 +298,7 @@ function CategoryComparison({ data }: { data: LoadedProgramComparison }) {
               const programData = data.programs.find((candidate) => candidate.external_key === program.programKey);
               const items = workload?.items ?? [];
               return <section className={styles.categoryDialogColumn} key={program.programKey} style={{ "--category-color": SERIES_COLORS[index % SERIES_COLORS.length] } as CSSProperties}>
-                <header className={styles.categoryDialogColumnHead}><span className={styles.categoryDialogDirectionCode}>{programData?.code || "Код не указан"}</span><h3 className={styles.categoryDialogDirection}>{programData?.directionName || programData?.directionCode || "Направление не указано"}</h3><p className={styles.categoryDialogProgram}>{programData?.name || "Название не указано"}</p>{programData ? <p className={styles.selectionDepartment}>{programDepartment(programData)}</p> : null}<span className={styles.categoryDialogTotal}>{items.length ? formatMetric(workload?.hours ?? { value: 0, count: 0 }, "ч.") + " · " + items.length + " дисциплин" : "Дисциплин нет в выбранной категории"}</span></header>
+                <header className={styles.categoryDialogColumnHead}><span className={styles.categoryDialogDirectionCode}>{programData?.code || "Код не указан"}</span><h3 className={styles.categoryDialogDirection}>{programData?.directionName || programData?.directionCode || "Направление не указано"}</h3><p className={styles.categoryDialogProgram}>{programData?.name || "Название не указано"}</p>{programData ? <p className={styles.selectionDepartment}><DepartmentList departments={programData.departments} /></p> : null}<span className={styles.categoryDialogTotal}>{items.length ? formatMetric(workload?.hours ?? { value: 0, count: 0 }, "ч.") + " · " + items.length + " дисциплин" : "Дисциплин нет в выбранной категории"}</span></header>
                 {items.length ? <ul className={styles.categoryDialogSubjects}>{items.map((item) => <li key={item.externalKey}><strong className={styles.categoryDialogSubjectName}>{item.displayName}</strong><span className={styles.categoryDialogSubjectMeta}>{item.semester === null ? "Семестр не указан" : String(item.semester) + " семестр"} · {item.hours === null ? "часы не указаны" : new Intl.NumberFormat("ru-RU").format(item.hours) + " ч."}{item.assessmentType ? " · " + item.assessmentType : ""}</span></li>)}</ul> : <p className={styles.categoryDialogEmpty}>{planStatusMessage(program)}</p>}
               </section>;
             })}
@@ -336,7 +333,7 @@ function CurriculumMatrix({ data }: { data: LoadedProgramComparison }) {
 
   return (
     <section className={styles.section} aria-labelledby="matrix-title">
-      <div className={styles.sectionHeading}><div><p className={styles.kicker}>ДИСЦИПЛИНЫ</p><h2 id="matrix-title">Матрица предметов</h2><p>{data.curriculum.matrixRows.length} названий · совпадения по названию используются только для отображения.</p></div></div>
+      <div className={styles.sectionHeading}><div><h2 id="matrix-title">Матрица предметов</h2><p>Одинаковые названия объединены только для отображения и не подтверждают, что дисциплины совпадают.</p></div></div>
       <details className={styles.matrixDetails}>
         <summary>Открыть таблицу и фильтры</summary>
         <p className={styles.matrixIdentityNote}>{data.curriculum.matrixIdentityNote} Категория без подтверждённой таксономии остаётся «не указана».</p>
@@ -455,15 +452,13 @@ export default function CompareRoute() {
         <section className={styles.intro} aria-labelledby="compare-title">
           <div className={styles.introCopy}>
             <h1 className={styles.title} id="compare-title">Сравни программы</h1>
-            <p className={styles.description}>Сравнение направлений и образовательных программ МГТУ им. Баумана: как поступить, что изучать и какая будет нагрузка.</p>
           </div>
-          <div className={styles.count}><strong>{selectedKeys.length} / 3</strong><span>программ выбрано</span></div>
         </section>
 
         {invalidSharedLink ? <div className={styles.retryNotice} role="alert"><p>Ссылка на сравнение повреждена. Ваш сохранённый выбор остался на месте.</p><Link className={styles.button} to="/compare" replace preventScrollReset>Продолжить со своим выбором</Link></div> : null}
         <ProgramPicker selectedKeys={selectedKeys} onSelectionChange={updateSelection} />
         {selectedKeys.length ? <SelectionCards selectedKeys={selectedKeys} data={selectedData} onSelectionChange={updateSelection} /> : null}
-        {data && data.programs.length > 0 && <ShareActions key={selectionSignature} title="Поделиться сравнением" description="Отправь ссылку родителям или друзьям либо скачай PDF. Ссылка сохранит выбор программ, PDF — данные на момент скачивания." getLink={() => absoluteLink(comparisonPath(data.programs.map(p => p.external_key)))} getReport={() => comparisonReport(data, absoluteLink(comparisonPath(data.programs.map(p => p.external_key))))} />}
+        {data && data.programs.length > 0 && <ShareActions key={selectionSignature} title="Поделиться сравнением"  getLink={() => absoluteLink(comparisonPath(data.programs.map(p => p.external_key)))} getReport={() => comparisonReport(data, absoluteLink(comparisonPath(data.programs.map(p => p.external_key))))} />}
         {!selectedKeys.length ? (
           <section className={styles.state}>
             <h2>Добавь программы для сравнения</h2>
@@ -485,11 +480,9 @@ export default function CompareRoute() {
         {data && data.programs.length > 0 ? (
           <>
             <CurriculumStatus data={data} />
-            <p className={styles.tableNote}>Нагрузка указана в академических часах за соответствующий семестр. Факультативы и физкультура без зачётных единиц учитываются отдельно от основной программы.</p>
             <CategoryComparison data={data} />
             <Suspense fallback={<div className={styles.deferredChart}><ScreenLoader label="Загружаем диаграмму нагрузки" /></div>}><WorkloadChart data={data} /></Suspense>
             <CurriculumMatrix data={data} />
-            <p className={styles.releaseNote} data-qa="active-release-note">Активный академический выпуск: <code data-qa="active-release-key">{data.releaseKey}</code>. Все таблицы и планы сверены с этим ключом.</p>
           </>
         ) : null}
       </main>

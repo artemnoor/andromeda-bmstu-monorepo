@@ -6,7 +6,7 @@ import { trackEvent } from "@/shared/analytics/analytics";
 
 export function ShareActions({ title, description, getLink, getReport, disabled = false, comparisonTo }: {
   title: string;
-  description: string;
+  description?: string;
   getLink: () => string;
   getReport: () => PdfReport | Promise<PdfReport>;
   disabled?: boolean;
@@ -58,7 +58,7 @@ export function ShareActions({ title, description, getLink, getReport, disabled 
 
   return <section className={styles.panel} aria-labelledby={id} data-qa="share-actions">
     <h2 className={styles.heading} id={id}>{title}</h2>
-    <p className={styles.description}>{description}</p>
+    {description && <p className={styles.description}>{description}</p>}
     <div className={styles.actions}>
       <button type="button" className={styles.button} disabled={disabled} onClick={() => void copyLink()}>Получить ссылку</button>
       <button type="button" className={styles.button} disabled={disabled || busy} onClick={() => void download()} aria-busy={busy}>{busy ? "Готовим PDF…" : "Скачать PDF"}</button>

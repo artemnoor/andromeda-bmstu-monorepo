@@ -81,10 +81,17 @@ def test_openapi_publishes_get_only_v1_contracts() -> None:
         "limit",
         "cursor",
     }
+    academic_paths = {path: item for path, item in schema["paths"].items() if not path.startswith("/api/v1/prof-test/")}
     assert all(
         set(path_item) <= {"get", "parameters", "summary", "description", "operationId", "responses", "deprecated", "security", "servers", "tags"}
-        for path_item in schema["paths"].values()
+        for path_item in academic_paths.values()
     )
+    result_paths = {path: item for path, item in schema["paths"].items() if path.startswith("/api/v1/prof-test/")}
+    assert set(result_paths) == {
+        "/api/v1/prof-test/results",
+        "/api/v1/prof-test/results/resolve",
+    }
+    assert all(set(path_item) <= {"post", "parameters", "summary", "description", "operationId", "responses", "deprecated", "security", "servers", "tags"} for path_item in result_paths.values())
 
 
 def test_http_errors_share_stable_envelope_and_request_id() -> None:
@@ -563,7 +570,13 @@ def test_api_has_no_proposal_or_publication_write_routes() -> None:
     schema = create_app().openapi()
     paths = schema["paths"]
     assert not any("/admin/" in path for path in paths)
-    assert all(set(item).intersection({"post", "put", "patch", "delete"}) == set() for item in paths.values())
+    academic = {path: item for path, item in paths.items() if not path.startswith("/api/v1/prof-test/")}
+    assert all(set(item).intersection({"post", "put", "patch", "delete"}) == set() for item in academic.values())
+    result_writes = {path: set(item) & {"post", "put", "patch", "delete"} for path, item in paths.items() if path.startswith("/api/v1/prof-test/")}
+    assert result_writes == {
+        "/api/v1/prof-test/results": {"post"},
+        "/api/v1/prof-test/results/resolve": {"post"},
+    }
 
 
 def test_routers_delegate_without_sql_and_query_layer_stays_framework_independent() -> None:

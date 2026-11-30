@@ -18,13 +18,34 @@ export type CatalogProgram = ProgramDto & {
   departments: readonly CatalogDepartment[];
   departmentStatus: "verified" | "unresolved" | "not_stated";
   sourceUrl: string | null;
+  descriptionNotice?: string | null;
 };
+
+// The source currently attaches descriptions of three 01.04.04 master's
+// programs to this 01.03.04 profile. Preserve the API record, but do not
+// present those descriptions as facts about this different program.
+const DESCRIPTION_REVIEW_RULES = new Map<string, RegExp>([
+  ["program:bmstu:01.03.04:ФН2:01.03.04-05:source:2-1", /магистерск|Математическое моделирование авиационных двигателей и энергетических установок/i],
+  ["program:bmstu:09.03.01:ИУ5:09.03.01-02:source:1-1", /технических специалистов нижнего уровня/i],
+]);
 
 export type FilterOption = { value: string; label: string };
 export type CatalogSearchIndex = ReadonlyMap<CatalogProgram, readonly string[]>;
 
 function clean(value: string | null | undefined): string {
   return value?.trim() ?? "";
+}
+
+export function resolveStudyDuration(offerings: readonly string[], plan: string | null | undefined, direction: string | null | undefined): { value: string; note: string | null } {
+  const offer = [...new Set(offerings.map(clean).filter(Boolean))].join(" / ");
+  const planValue = clean(plan);
+  if (offer) {
+    const comparable = (value: string) => value.toLocaleLowerCase("ru").replace(/[.\s]/g, "");
+    return { value: offer, note: planValue && comparable(offer) !== comparable(planValue) ? `По приёмному плану; учебный план: ${planValue}` : "По приёмному плану" };
+  }
+  if (planValue) return { value: planValue, note: "По учебному плану" };
+  if (clean(direction)) return { value: clean(direction), note: "По направлению; срок для этой программы не подтверждён" };
+  return { value: "Не указан", note: null };
 }
 
 export function safeExternalUrl(value: string | null | undefined): string | null {
@@ -62,9 +83,18 @@ export function normalizeCatalogProgram(
   }
   const linkedDepartments = [...resolvedDepartments.values()];
   const singleDepartment = linkedDepartments.length === 1 ? linkedDepartments[0] : undefined;
+  const descriptionRequiresReview = DESCRIPTION_REVIEW_RULES.get(program.external_key)?.test(program.description ?? "") ?? false;
 
   return {
     ...program,
+    ...(program.external_key === "program:bmstu:09.03.01:ИУ5:09.03.01-12:source:1-2" && program.description?.includes("Сроки обучение")
+      ? { description: program.description.replace("Сроки обучение", "Сроки обучения") } : {}),
+    ...(descriptionRequiresReview ? {
+      description: null,
+      descriptionNotice: program.external_key.includes(":ФН2:")
+        ? "Описание программы уточняется: в источнике обнаружены сведения о других программах. Сверяйте информацию с университетом."
+        : "Описание программы уточняется. Изучите дисциплины в учебном плане и сверьте сведения с университетом.",
+    } : {}),
     directionCode: direction?.code ?? null,
     directionName: direction?.name ?? null,
     departmentCode: singleDepartment?.code ?? null,

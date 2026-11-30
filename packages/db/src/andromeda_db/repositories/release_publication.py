@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from collections.abc import Callable, Sequence
+import re
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
+from decimal import Decimal
 from getpass import getuser
 from typing import Any, Protocol, cast
 from uuid import UUID, uuid4
@@ -65,6 +68,306 @@ class ReleasePublicationError(RuntimeError):
 
 class StaleReleaseBaseError(ReleasePublicationError):
     """The active canonical release no longer matches a reviewed candidate."""
+
+
+@dataclass(frozen=True, slots=True)
+class VerifiedClassificationBatch:
+    """A complete, already-verified classification set for one candidate release.
+
+    The batch is supplied by the reviewed release assembly step. It is inserted
+    inside the same publication transaction as the typed release rows, before
+    the active pointer is switched. This keeps publication fail-closed: either
+    the release, its complete classification, and the active pointer commit
+    together, or none of them do.
+    """
+
+    runs: Sequence[Mapping[str, Any]]
+    rows: Sequence[Mapping[str, Any]]
+    require_complete: bool = True
+    allow_unclassified_subject_keys: Sequence[str] = ()
+
+    def is_empty(self) -> bool:
+        return not self.runs and not self.rows
+
+
+CLASSIFICATION_SUBJECT_TABLES = {
+    "curriculum_item": ("curriculum_items", "curriculum_item_id"),
+    "catalog_course": ("catalog_courses", "catalog_course_id"),
+}
+CLASSIFICATION_REVIEW_STATUSES = frozenset({"classified", "needs_review"})
+CLASSIFICATION_SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _classification_text(value: Any, field_name: str, *, limit: int = 4000) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value) > limit:
+        raise ReleasePublicationError(f"verified classification {field_name} is invalid")
+    return value
+
+
+def _validate_verified_classifications(
+    connection: Any,
+    projection: ReleaseProjection,
+    batch: VerifiedClassificationBatch,
+) -> tuple[dict[str, UUID], dict[tuple[str, str], UUID], dict[str, UUID]]:
+    """Validate the whole classification batch against rows written in this transaction."""
+
+    if not batch.runs and not batch.rows:
+        if batch.require_complete:
+            raise ReleasePublicationError(
+                "verified classification batch is empty; release publication is blocked"
+            )
+        return {}, {}, {}
+
+    run_keys: dict[str, Mapping[str, Any]] = {}
+    for run in batch.runs:
+        run_key = _classification_text(run.get("run_key"), "run_key", limit=200)
+        if run_key in run_keys:
+            raise ReleasePublicationError("verified classification run keys are duplicated")
+        for field in (
+            "taxonomy_key",
+            "taxonomy_version",
+            "provider",
+            "requested_model",
+            "resolved_model_version",
+            "prompt_version",
+            "source_input_sha256",
+            "result_sha256",
+        ):
+            _classification_text(run.get(field), field, limit=200)
+        if run.get("source_bundle_sha256") != projection.input_digest:
+            raise ReleasePublicationError(
+                "verified classification run does not belong to the candidate bundle"
+            )
+        if not CLASSIFICATION_SHA256_PATTERN.fullmatch(str(run.get("prompt_sha256") or "")):
+            raise ReleasePublicationError("verified classification prompt digest is invalid")
+        for field in ("source_input_sha256", "result_sha256"):
+            if not CLASSIFICATION_SHA256_PATTERN.fullmatch(str(run.get(field) or "")):
+                raise ReleasePublicationError(f"verified classification {field} is invalid")
+        for field in ("started_at", "completed_at"):
+            if not isinstance(run.get(field), datetime):
+                raise ReleasePublicationError(f"verified classification {field} is invalid")
+        run_keys[run_key] = run
+
+    subject_rows: dict[tuple[str, str], UUID] = {}
+    subject_ids_by_type: dict[str, dict[str, UUID]] = {}
+    for subject_type, (table_name, _column) in CLASSIFICATION_SUBJECT_TABLES.items():
+        table = Base.metadata.tables[table_name]
+        rows = connection.execute(
+            select(table.c.external_key, table.c.id).where(
+                table.c.release_id == projection.release_id
+            )
+        ).mappings()
+        by_key = {row["external_key"]: row["id"] for row in rows}
+        subject_ids_by_type[subject_type] = by_key
+        for key, subject_id in by_key.items():
+            subject_rows[(subject_type, key)] = subject_id
+
+    seen: dict[tuple[str, str], Mapping[str, Any]] = {}
+    run_row_counts: dict[str, int] = {}
+    for row in batch.rows:
+        subject_type = str(row.get("subject_type") or "")
+        if subject_type not in CLASSIFICATION_SUBJECT_TABLES:
+            raise ReleasePublicationError("verified classification has an unsupported subject type")
+        subject_key = _classification_text(row.get("subject_external_key"), "subject_external_key")
+        identity = (subject_type, subject_key)
+        if identity not in subject_rows:
+            raise ReleasePublicationError(
+                "verified classification references a subject outside the candidate release"
+            )
+        if identity in seen:
+            raise ReleasePublicationError("verified classification duplicates a subject row")
+        seen[identity] = row
+        run_key = _classification_text(row.get("run_key"), "run_key", limit=200)
+        if run_key not in run_keys:
+            raise ReleasePublicationError("verified classification references an unknown run")
+        if not CLASSIFICATION_SHA256_PATTERN.fullmatch(str(row.get("input_sha256") or "")):
+            raise ReleasePublicationError("verified classification input digest is invalid")
+        category_code = _classification_text(row.get("category_code"), "category_code", limit=8)
+        review_status = row.get("review_status")
+        if review_status not in CLASSIFICATION_REVIEW_STATUSES:
+            raise ReleasePublicationError("verified classification review status is invalid")
+        confidence = row.get("confidence")
+        if isinstance(confidence, bool) or not isinstance(confidence, (int, float, Decimal)):
+            raise ReleasePublicationError("verified classification confidence is invalid")
+        if Decimal(str(confidence)) < 0 or Decimal(str(confidence)) > 1:
+            raise ReleasePublicationError("verified classification confidence is out of range")
+        if not isinstance(row.get("probabilities"), Mapping):
+            raise ReleasePublicationError("verified classification probabilities are invalid")
+        if not isinstance(row.get("jev_answer"), Mapping):
+            raise ReleasePublicationError("verified classification answer is invalid")
+        if not isinstance(row.get("review_reasons"), Sequence) or isinstance(
+            row.get("review_reasons"), (str, bytes)
+        ):
+            raise ReleasePublicationError("verified classification review reasons are invalid")
+        if not isinstance(category_code, str):
+            raise ReleasePublicationError("verified classification category is invalid")
+        run_row_counts[run_key] = run_row_counts.get(run_key, 0) + 1
+
+    for run_key, count in run_row_counts.items():
+        run = run_keys[run_key]
+        if run.get("expected_count") not in (None, count) or run.get("classified_count") not in (
+            None,
+            count,
+        ):
+            raise ReleasePublicationError(
+                "verified classification run counts do not match its rows"
+            )
+    for run_key, run in run_keys.items():
+        expected = run.get("expected_count")
+        if expected is not None and expected != run_row_counts.get(run_key, 0):
+            raise ReleasePublicationError(
+                "verified classification run does not contain every expected subject"
+            )
+
+    allowed_unclassified = {
+        str(key) for key in batch.allow_unclassified_subject_keys if str(key).strip()
+    }
+    required_keys = {f"{subject_type}:{key}" for subject_type, key in subject_rows}
+    covered_keys = {f"{subject_type}:{key}" for subject_type, key in seen}
+    missing = sorted(
+        key for key in required_keys - covered_keys if key not in allowed_unclassified
+    )
+    if batch.require_complete and missing:
+        raise ReleasePublicationError(
+            "verified classification is incomplete: "
+            f"{len(missing)} subjects have no category (first: {missing[0]})"
+        )
+
+    taxonomy_rows: dict[tuple[str, str], set[str]] = {}
+    taxonomies = Base.metadata.tables["subject_taxonomies"]
+    categories = Base.metadata.tables["subject_taxonomy_categories"]
+    for taxonomy_key, taxonomy_version in {
+        (str(run["taxonomy_key"]), str(run["taxonomy_version"])) for run in run_keys.values()
+    }:
+        exists = connection.execute(
+            select(taxonomies.c.taxonomy_key).where(
+                taxonomies.c.taxonomy_key == taxonomy_key,
+                taxonomies.c.taxonomy_version == taxonomy_version,
+            )
+        ).scalar_one_or_none()
+        if exists is None:
+            raise ReleasePublicationError("verified classification uses an unknown taxonomy")
+        taxonomy_rows[(taxonomy_key, taxonomy_version)] = {
+            row[0]
+            for row in connection.execute(
+                select(categories.c.category_code).where(
+                    categories.c.taxonomy_key == taxonomy_key,
+                    categories.c.taxonomy_version == taxonomy_version,
+                )
+            )
+        }
+    for row in batch.rows:
+        taxonomy_key = str(run_keys[str(row["run_key"])]["taxonomy_key"])
+        taxonomy_version = str(run_keys[str(row["run_key"])]["taxonomy_version"])
+        if str(row["category_code"]) not in taxonomy_rows[(taxonomy_key, taxonomy_version)]:
+            raise ReleasePublicationError(
+                "verified classification uses a category outside its taxonomy"
+            )
+    return subject_ids_by_type, subject_rows, run_keys
+
+
+def _insert_verified_classifications(
+    connection: Any,
+    projection: ReleaseProjection,
+    batch: VerifiedClassificationBatch,
+) -> dict[str, Any]:
+    """Insert the complete verified classification inside the publication transaction."""
+
+    if batch.is_empty():
+        return {"required": batch.require_complete, "runs": 0, "facts": 0}
+    subject_ids_by_type, _subject_rows, run_keys = _validate_verified_classifications(
+        connection, projection, batch
+    )
+    runs_table = Base.metadata.tables["subject_classification_runs"]
+    facts_table = Base.metadata.tables["subject_classifications"]
+    run_ids: dict[str, UUID] = {}
+    run_row_counts: dict[str, int] = {}
+    for row in batch.rows:
+        run_row_counts[str(row["run_key"])] = run_row_counts.get(str(row["run_key"]), 0) + 1
+    run_payloads: list[dict[str, Any]] = []
+    for run_key, run in run_keys.items():
+        count = run_row_counts.get(run_key, 0)
+        if count == 0:
+            continue
+        run_id = uuid4()
+        run_ids[run_key] = run_id
+        run_payloads.append(
+            {
+                "id": run_id,
+                "release_id": projection.release_id,
+                "external_key": run_key,
+                "taxonomy_key": run["taxonomy_key"],
+                "taxonomy_version": run["taxonomy_version"],
+                "provider": run["provider"],
+                "requested_model": run["requested_model"],
+                "resolved_model_version": run["resolved_model_version"],
+                "prompt_version": run["prompt_version"],
+                "prompt_sha256": run["prompt_sha256"],
+                "source_bundle_sha256": projection.input_digest,
+                "source_input_sha256": run["source_input_sha256"],
+                "result_sha256": run["result_sha256"],
+                "status": "complete",
+                "expected_count": count,
+                "classified_count": count,
+                "failed_count": 0,
+                "cost_rub": run.get("cost_rub"),
+                "usage": run.get("usage"),
+                "started_at": run["started_at"],
+                "completed_at": run["completed_at"],
+            }
+        )
+    if run_payloads:
+        connection.execute(insert(runs_table), run_payloads)
+    fact_payloads: list[dict[str, Any]] = []
+    for row in batch.rows:
+        subject_type = str(row["subject_type"])
+        run = run_keys[str(row["run_key"])]
+        subject_id = subject_ids_by_type[subject_type][
+            str(row["subject_external_key"])
+        ]
+        fact_payloads.append(
+            {
+                "id": uuid4(),
+                "release_id": projection.release_id,
+                "run_id": run_ids[str(row["run_key"])],
+                "catalog_course_id": (
+                    subject_id if subject_type == "catalog_course" else None
+                ),
+                "curriculum_item_id": (
+                    subject_id if subject_type == "curriculum_item" else None
+                ),
+                "taxonomy_key": run["taxonomy_key"],
+                "taxonomy_version": run["taxonomy_version"],
+                "category_code": str(row["category_code"]),
+                "input_sha256": str(row["input_sha256"]),
+                "confidence": Decimal(str(row["confidence"])),
+                "probabilities": dict(row["probabilities"]),
+                "jev_answer": dict(row["jev_answer"]),
+                "review_reasons": list(row["review_reasons"]),
+                "review_status": str(row["review_status"]),
+            }
+        )
+    for offset in range(0, len(fact_payloads), BATCH_SIZE):
+        connection.execute(insert(facts_table), fact_payloads[offset : offset + BATCH_SIZE])
+
+    facts_in_db = int(
+        connection.execute(
+            select(func.count())
+            .select_from(facts_table)
+            .where(facts_table.c.release_id == projection.release_id)
+        ).scalar_one()
+    )
+    if facts_in_db != len(fact_payloads):
+        raise ReleasePublicationError(
+            "verified classification row count did not reconcile inside publication"
+        )
+    return {
+        "required": batch.require_complete,
+        "runs": len(run_payloads),
+        "facts": len(fact_payloads),
+        "run_keys": sorted(run_ids),
+        "run_counts": {key: run_row_counts[key] for key in sorted(run_ids)},
+    }
 
 
 def _safe_failure_code(error: Exception) -> str:
@@ -351,11 +654,19 @@ def publish_projection(
     *,
     actor: str | None = None,
     before_activation: Callable[[], None] | None = None,
+    verified_classifications: VerifiedClassificationBatch | None = None,
     proposals: Sequence[ProposalPublicationCommand] = (),
     idempotency_key: str | None = None,
     request_hash: str | None = None,
 ) -> dict[str, Any]:
-    """Write one release transactionally and update the active pointer last."""
+    """Write one release transactionally and update the active pointer last.
+
+    ``verified_classifications`` is optional for backwards compatibility. When
+    supplied, every fact is inserted and reconciled in the same database
+    transaction as the release rows, before the active pointer changes. The
+    legacy zero-argument ``before_activation`` hook keeps its original place and
+    contract for existing tests and callers.
+    """
 
     _validate_projection(projection)
     if bool(idempotency_key) != bool(request_hash):
@@ -563,6 +874,13 @@ def publish_projection(
             )
             inserted_counts = _insert_projection_rows(connection, projection)
             reconciliation = _reconcile_database(connection, projection)
+            classification_summary = _insert_verified_classifications(
+                connection, projection, verified_classifications
+            ) if verified_classifications is not None else {
+                "required": False,
+                "runs": 0,
+                "facts": 0,
+            }
             report_payload = {
                 **projection.report,
                 "source_file_sha256": projection.raw_file_hashes,
@@ -572,6 +890,7 @@ def publish_projection(
                     "byte_size": len(projection.release_archive_bytes),
                 },
                 "database_reconciliation": reconciliation,
+                "verified_classification": classification_summary,
                 "database_name": identity["database_name"],
                 "schema_revision": revision,
                 "committed_at": now.isoformat(),
@@ -652,6 +971,7 @@ def publish_projection(
             "schema_revision": revision,
             "inserted_counts": inserted_counts,
             "reconciliation": reconciliation,
+            "verified_classification": classification_summary,
             "mapping": projection.report,
         }
         if published_proposal_ids:

@@ -4,6 +4,7 @@ import { buildDonutSegments } from "./chart-data";
 import type { LoadedProgramComparison } from "./api";
 import type { CategoryWorkload, ProgramComparisonModel } from "./model";
 import { colorFor, formatMetric, SERIES_COLORS } from "./presentation";
+import { DepartmentList, type DepartmentIdentity } from "@/shared/ui/department-badge";
 import styles from "./comparison.module.css";
 
 export interface ComparisonCategory {
@@ -59,7 +60,7 @@ export function CategoryChart({
   program,
   programCode,
   programName,
-  department,
+  departments,
   programIndex,
   categories,
   activeKey,
@@ -69,7 +70,7 @@ export function CategoryChart({
   program: ProgramComparisonModel;
   programCode: string;
   programName: string;
-  department: string;
+  departments: readonly DepartmentIdentity[];
   programIndex: number;
   categories: readonly ComparisonCategory[];
   activeKey: string | null;
@@ -194,8 +195,7 @@ export function CategoryChart({
       <header className={styles.chartCardHeader} style={{ "--program-color": SERIES_COLORS[programIndex % SERIES_COLORS.length] } as CSSProperties}>
         <span className={styles.chartCardCode} data-qa="category-program-code">{programCode || "Код не указан"}</span>
         <h3 className={styles.chartCardTitle}>{programName}</h3>
-        <p className={styles.selectionDepartment}>{department}</p>
-        <p className={styles.chartCardDescription}>Структура учебной нагрузки по предметным категориям</p>
+        <p className={styles.selectionDepartment}><DepartmentList departments={departments} /></p>
       </header>
       <div className={styles.chartCardContent}>
         <div className={styles.donutWrap} role="group" aria-label={"Распределение программы " + (programCode || programName) + " по категориям" + (total.count ? ", " + formatMetric(total, "ч.") : "")}>
