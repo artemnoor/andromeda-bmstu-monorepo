@@ -1,0 +1,40 @@
+:root {
+  color-scheme: dark;
+  --site-bg: #111111;
+  --surface: #171717;
+  --raised: #202020;
+  --hover: #292929;
+  --text: #f4f4f4;
+  --accent: #d9b8fe;
+  --muted: #b8bec7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--site-bg); color: var(--text); font: 16px/1.5 Arial, sans-serif; }
+header { border-bottom: 1px solid #353535; background: var(--surface); padding: 15px 0; }
+header nav, main { max-width: 900px; width: calc(100% - 40px); margin: auto; }
+nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+main { padding: 42px 0; }
+h1, h2, p { margin: 0 0 12px; }
+a { color: var(--accent); }
+button, input, textarea, .action { font: inherit; color: inherit; border: 1px solid #535353; border-radius: 8px; background: var(--raised); padding: 8px 12px; }
+button, .action { cursor: pointer; text-decoration: none; }
+button:hover, .action:hover { background: var(--hover); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.primary { color: #1b1322; background: var(--accent); border-color: var(--accent); }
+.primary:hover { background: #e4ccff; }
+.meta { color: var(--muted); }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 14px; }
+.panel { background: var(--surface); border: 1px solid #393939; border-radius: 16px; padding: 20px; }
+.card h2 { font-size: 20px; }
+.card .bar { margin: 12px 0 0; }
+#notice { min-height: 1.5em; color: var(--accent); }
+label { display: grid; gap: 5px; margin-bottom: 10px; }
+textarea { resize: vertical; }
+.calculator { max-width: 400px; }
+.calculator output { display: block; min-height: 70px; background: #202020; border-radius: 8px; margin-bottom: 12px; padding: 10px; overflow-wrap: anywhere; font-size: 28px; text-align: right; }
+.keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+.keypad button { min-height: 42px; }
+.college-media { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.college-media img, #model { width: 100%; height: 220px; object-fit: contain; overflow: hidden; background: #202020; border-radius: 8px; }
+@media (max-width: 620px) { .college-media { grid-template-columns: 1fr; } }

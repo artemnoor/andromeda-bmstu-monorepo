@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Андромеда — калькулятор поступления</title>
+<link rel="stylesheet" href="/style.css">
+<header><nav><strong>Андромеда</strong><a href="https://github.com/artemnoor/andromeda-bmstu-monorepo">GitHub проекта</a></nav></header>
+<main>
+  <h1>Калькулятор поступления</h1>
+  <p class="meta">Δ — разница между вашим суммарным баллом и выбранным ориентиром.</p>
+  <section class="panel calculator" aria-label="Калькулятор">
+    <output id="exam-display" aria-live="polite">0</output>
+    <div class="keypad">
+      <button data-value="C">C</button><button data-value="DEL">⌫</button><button data-value="delta">Δ</button><button data-value="/">÷</button>
+      <button data-value="7">7</button><button data-value="8">8</button><button data-value="9">9</button><button data-value="*">×</button>
+      <button data-value="4">4</button><button data-value="5">5</button><button data-value="6">6</button><button data-value="-">−</button>
+      <button data-value="1">1</button><button data-value="2">2</button><button data-value="3">3</button><button data-value="+">+</button>
+      <button data-value="0">0</button><button data-value=".">.</button><button class="primary" data-value="=">=</button>
+    </div>
+  </section>
+  <p class="meta" id="calculator-status"></p>
+</main>
+<script type="module" src="/calculator.mjs"></script>
+</html>
