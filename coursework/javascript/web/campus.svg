@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220" viewBox="0 0 420 220">
+<rect width="420" height="220" fill="#202020"/>
+<path fill="#ab87cc" d="M66 99h91v71H66zM263 99h91v71h-91z"/>
+<path fill="#d9b8fe" d="M144 86l66-44 66 44v84H144z"/>
+<path fill="#493854" d="M191 118h38v52h-38zM83 119h18v20H83zM116 119h18v20h-18zM286 119h18v20h-18zM319 119h18v20h-18z"/>
+<path stroke="#e4ccff" stroke-width="3" d="M55 173h310"/>
+<text x="210" y="198" fill="#f4f4f4" font-family="sans-serif" font-size="13" text-anchor="middle">Схема учебного корпуса</text>
+</svg>

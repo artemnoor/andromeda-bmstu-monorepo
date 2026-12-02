@@ -1,0 +1,214 @@
+{
+  "info": {
+    "name": "Андромеда — ЛР №4",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8084"
+    }
+  ],
+  "item": [
+    {
+      "name": "Список направлений",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/programs"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Есть исходная запись 09.03.04', () => pm.expect(pm.response.json().map(p => p.code)).to.include('09.03.04'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Создать направление",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/programs",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"09.03.04\",\n  \"name\": \"Учебное направление — Postman\",\n  \"description\": \"Проверка записи\",\n  \"courses\": [\n    \"Алгоритмы\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('programId', pm.response.json().id);",
+              "pm.test('Location указывает на созданную запись', () => pm.expect(pm.response.headers.get('Location')).to.eql('/api/programs/' + pm.collectionVariables.get('programId')));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Получить по ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/programs/{{programId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Возвращается созданная запись', () => pm.expect(pm.response.json().name).to.eql('Учебное направление — Postman'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Редактировать направление",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/programs/{{programId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"09.03.04\",\n  \"name\": \"Учебное направление — обновлено\",\n  \"description\": \"Проверка записи\",\n  \"courses\": [\n    \"Алгоритмы\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Название обновлено', () => pm.expect(pm.response.json().name).to.eql('Учебное направление — обновлено'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Проверить фильтр q",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/programs?q=обновлено"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Фильтр находит новую запись', () => pm.expect(pm.response.json().map(p => p.id)).to.include(Number(pm.collectionVariables.get('programId'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Удалить направление",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/programs/{{programId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 204', () => pm.response.to.have.status(204));",
+              "pm.test('Тело ответа пустое', () => pm.expect(pm.response.text()).to.eql(''));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Убедиться, что запись удалена",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/programs/{{programId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Повторить фильтр после удаления",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/programs?q=обновлено"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Созданной записи больше нет', () => pm.expect(pm.response.json().map(p => p.id)).not.to.include(Number(pm.collectionVariables.get('programId'))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отклонить неверный код",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/programs",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"invalid\",\n  \"name\": \"Учебное направление — Postman\",\n  \"description\": \"Проверка записи\",\n  \"courses\": [\n    \"Алгоритмы\"\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "calculator": {
+    "colors": {
+      "--site-bg": "#111111",
+      "--surface": "#171717",
+      "--hover": "#292929",
+      "--text": "#f4f4f4",
+      "--accent": "#d9b8fe"
+    },
+    "sum": 177,
+    "delta": -11,
+    "divideByZero": true
+  },
+  "mock": {
+    "status": 200,
+    "contentType": "text/html; charset=utf-8",
+    "cards": [
+      5,
+      6,
+      5,
+      1
+    ]
+  },
+  "hw": {
+    "permutation": true,
+    "changedMultiplicity": false,
+    "originalCode": "01.03.02",
+    "WebGL": true
+  },
+  "xhr": {
+    "blockedMessage": "XHR недоступен. Проверьте сервер и настройки CORS.",
+    "type": "xhr",
+    "origin": "http://127.0.0.1:8085",
+    "allowed": "http://127.0.0.1:8085"
+  },
+  "fetch": {
+    "origin": "http://127.0.0.1:8084",
+    "script": "/bundle.js",
+    "saved": true,
+    "updated": true,
+    "deleted": true
+  }
+}

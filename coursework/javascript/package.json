@@ -1,0 +1,20 @@
+{
+  "name": "andromeda-coursework",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build.mjs fetch",
+    "build:mock": "node build.mjs mock",
+    "api": "node api/server.mjs",
+    "web:mock": "node serve-web.mjs mock",
+    "web:calculator": "node serve-web.mjs calculator",
+    "web:xhr": "node serve-web.mjs xhr"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  }
+}
