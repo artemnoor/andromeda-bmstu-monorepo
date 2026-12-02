@@ -101,9 +101,9 @@ Known limits:
 - The React Profiler is aggregate and single-run; no per-component render claim is made.
 - Raw before/after minified/gzip bundle inventories were not recorded; Resource Timing bytes are reported instead.
 
-## 10. AI Factory and GitHub
+## 10. Independent review and GitHub
 
-AIF Ultra produced the execution plan under `.ai-factory/plans/codex-react-performance-optimization/`. Five subagents were used for independent profiling, API/cache review, React rendering review, release-safety review, and final diff review. Their findings were integrated; the final independent review found no unresolved P0/P1 issues. The report and expected-result search tests were updated based on its findings.
+Five subagents were used for independent profiling, API/cache review, React rendering review, release-safety review, and final diff review. Their findings were integrated; the final independent review found no unresolved P0/P1 issues. The report and expected-result search tests were updated based on its findings.
 
 - PR: [#10](https://github.com/artemnoor/andromeda-bmstu-monorepo/pull/10)
 - Implementation SHA measured: `a74c43c24a9a8b38524fc106b3b65d6c0fc105a3`

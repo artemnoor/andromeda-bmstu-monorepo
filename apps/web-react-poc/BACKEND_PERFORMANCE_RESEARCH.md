@@ -185,9 +185,7 @@ Distinctions remain explicit: known zero is numeric zero; absent/unknown is null
 
 Final candidate run [38071680052](https://github.com/artemnoor/andromeda-bmstu-monorepo/actions/runs/38071680052) succeeded across all ten jobs, including full Python regression, PG16 lifecycle/read-only/route parity and query budgets, strict TypeScript/lint/Vitest/OpenAPI/build, Vanilla regression, React Playwright Chromium/Firefox/WebKit, six-viewport comparison, ten-sample paired benchmark, and PostgreSQL read profile. Visual comparisons are Vanilla-versus-React at six viewports; they are not before-versus-after pixel captures of the React implementation.
 
-## 9. Independent review and AI Factory
-
-The AIF Ultra execution plan is in `.ai-factory/plans/codex-andromeda-backend-performance/` with four phases: controlled baseline attribution, architecture selection and implementation, invariant/benchmark verification, and independent review/delivery.
+## 9. Independent review
 
 All six requested specialist roles were used:
 

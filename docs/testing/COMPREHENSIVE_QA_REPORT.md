@@ -119,9 +119,9 @@ Safe isolated checks cover HTML/text and URL injection with hostile fixture valu
 
 These checks do not substitute for a deployed reverse-proxy/header review, production threat model, authenticated Directus HTTP smoke, or a penetration test. Docker Desktop could not start locally, so Directus HTTP container smoke was unavailable. The isolated PostgreSQL permission integration tests remain the evidence for database grants.
 
-## H. AI Factory and independent review
+## H. Independent review
 
-The AIF Ultra plan is in `.ai-factory/plans/andromeda-comprehensive-testing-qa-stabilization/`. Thirteen unique agents were used over the task; the environment supports four simultaneous agents including the coordinator, so concurrency was capped at four. Responsibilities and handoffs:
+Thirteen unique agents were used over the task; the environment supports four simultaneous agents including the coordinator, so concurrency was capped at four. Responsibilities and handoffs:
 
 | Agent | Responsibility / result |
 |---|---|
